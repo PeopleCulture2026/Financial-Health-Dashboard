@@ -8,38 +8,112 @@ import numpy as np
 from io import BytesIO
 import json
 from sklearn.linear_model import LinearRegression
-import hashlib
-import os
-from PIL import Image
+
+
+# 🎨 5 Professional Color Palettes
+COLOR_PALETTES = {
+    'Corporate Blue': {
+        'name': 'Corporate Blue 🏢',
+        'bg': '#f5f7fa',
+        'primary': '#2c3e50',
+        'secondary': '#3498db',
+        'card_bg': 'linear-gradient(135deg, #3498db 0%, #2c3e50 100%)',
+        'text': '#2c3e50'
+    },
+    'Modern Purple': {
+        'name': 'Modern Purple 💜',
+        'bg': '#f8f9fa',
+        'primary': '#667eea',
+        'secondary': '#764ba2',
+        'card_bg': 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        'text': '#212529'
+    },
+    'Executive Dark': {
+        'name': 'Executive Dark 🌙',
+        'bg': '#1a202c',
+        'primary': '#4299e1',
+        'secondary': '#2d3748',
+        'card_bg': 'linear-gradient(135deg, #2d3748 0%, #1a202c 100%)',
+        'text': '#e2e8f0'
+    },
+    'Nature Green': {
+        'name': 'Nature Green 🌿',
+        'bg': '#f0fdf4',
+        'primary': '#059669',
+        'secondary': '#10b981',
+        'card_bg': 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+        'text': '#064e3b'
+    },
+    'High Contrast': {
+        'name': 'High Contrast ⚡',
+        'bg': '#ffffff',
+        'primary': '#000000',
+        'secondary': '#333333',
+        'card_bg': 'linear-gradient(135deg, #000000 0%, #333333 100%)',
+        'text': '#000000'
+    }
+}
+
+if 'color_theme' not in st.session_state:
+    st.session_state.color_theme = 'Modern Purple'
 
 # Page configuration
 st.set_page_config(
-    page_title="Financial Health Dashboard",
-    page_icon="💰",
+    page_title="Taggd Financial Dashboard Pro",
+    page_icon="💼",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# Initialize session state
-if 'user' not in st.session_state:
-    st.session_state.user = None
-if 'role' not in st.session_state:
-    st.session_state.role = None
-if 'chat_history' not in st.session_state:
-    st.session_state.chat_history = []
-if 'login_history' not in st.session_state:
-    st.session_state.login_history = []
-if 'suggestions' not in st.session_state:
-    st.session_state.suggestions = []
 
-# User database (In production, use a proper database)
-USERS = {
-    'admin': {'password': hashlib.sha256('admin123'.encode()).hexdigest(), 'role': 'admin'},
-    'user1': {'password': hashlib.sha256('user123'.encode()).hexdigest(), 'role': 'viewer'},
-    'user2': {'password': hashlib.sha256('user123'.encode()).hexdigest(), 'role': 'editor'},
-}
+# 🎨 Theme Selector in Sidebar
+st.sidebar.markdown("## 🎨 Color Theme")
+selected_theme = st.sidebar.selectbox(
+    "Choose Your Palette",
+    list(COLOR_PALETTES.keys()),
+    format_func=lambda x: COLOR_PALETTES[x]['name'],
+    key="theme_select"
+)
 
-# Custom CSS
+if selected_theme != st.session_state.color_theme:
+    st.session_state.color_theme = selected_theme
+    st.rerun()
+
+theme = COLOR_PALETTES[st.session_state.color_theme]
+
+# Apply Theme CSS
+st.markdown(f"""
+<style>
+    .main {{ 
+        background-color: {theme['bg']}; 
+    }}
+    .stApp {{ 
+        color: {theme['text']}; 
+    }}
+    div[data-testid="stMetricValue"] {{
+        color: {theme['primary']};
+    }}
+    .metric-card {{
+        background: {theme['card_bg']};
+        padding: 20px;
+        border-radius: 10px;
+        color: white;
+    }}
+    h1, h2, h3 {{
+        color: {theme['text']};
+    }}
+    
+    /* Mobile Responsive */
+    @media (max-width: 768px) {{
+        .metric-card {{ padding: 15px; }}
+        h1 {{ font-size: 1.5rem !important; }}
+    }}
+</style>
+""", unsafe_allow_html=True)
+
+st.sidebar.markdown("---")
+
+# Custom CSS with RAG indicators
 st.markdown("""
 <style>
     .main { background-color: #f8f9fa; }
@@ -78,52 +152,35 @@ st.markdown("""
     .metric-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
     .metric-value { font-size: 32px; font-weight: bold; margin-bottom: 5px; }
     .metric-delta { font-size: 16px; }
+    .rag-indicator {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        margin-left: 10px;
+    }
+    .rag-red { background-color: #c92a2a; }
+    .rag-amber { background-color: #f59f00; }
+    .rag-green { background-color: #2b8a3e; }
     h1 { color: #667eea !important; }
     h2 { color: #764ba2 !important; }
     h3 { color: #667eea !important; }
     div[data-testid="stSidebar"] { background: linear-gradient(180deg, #667eea 0%, #764ba2 100%); }
     div[data-testid="stSidebar"] * { color: white !important; }
-    .user-guide-box {
+    .chatbot-container {
         background: white;
-        padding: 20px;
         border-radius: 10px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        margin: 10px 0;
+        padding: 20px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
     }
 </style>
 """, unsafe_allow_html=True)
 
-# Authentication functions
-def login(username, password):
-    password_hash = hashlib.sha256(password.encode()).hexdigest()
-    if username in USERS and USERS[username]['password'] == password_hash:
-        st.session_state.user = username
-        st.session_state.role = USERS[username]['role']
-        log_login(username)
-        return True
-    return False
+# Initialize session state for chat
+if 'chat_history' not in st.session_state:
+    st.session_state.chat_history = []
 
-def logout():
-    st.session_state.user = None
-    st.session_state.role = None
-
-def log_login(username):
-    st.session_state.login_history.append({
-        'username': username,
-        'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-        'role': USERS[username]['role']
-    })
-
-def check_permission(required_role):
-    if st.session_state.role == 'admin':
-        return True
-    if required_role == 'viewer' and st.session_state.role in ['viewer', 'editor', 'admin']:
-        return True
-    if required_role == 'editor' and st.session_state.role in ['editor', 'admin']:
-        return True
-    return False
-
-# Helper functions
+# Format currency
 def format_currency(value):
     if pd.isna(value) or value == 0:
         return "₹0 L"
@@ -146,9 +203,15 @@ def format_number(value):
         return "0"
     return f"{value:,.0f}"
 
+# Get RAG status
 def get_rag_status(value, positive_is_good=True):
+    """Return RAG status based on value
+    positive_is_good: True if positive values are good (revenue growth)
+                      False if negative values are good (cost reduction)
+    """
     if pd.isna(value):
-        return "amber", "🟡"
+        return "amber", "⚠️"
+    
     if positive_is_good:
         if value >= 5:
             return "green", "🟢"
@@ -164,6 +227,7 @@ def get_rag_status(value, positive_is_good=True):
         else:
             return "red", "🔴"
 
+# Get greeting
 def get_greeting():
     hour = datetime.now().hour
     if 5 <= hour < 12:
@@ -175,6 +239,7 @@ def get_greeting():
     else:
         return "🌜 Good Night!"
 
+# Convert datetime columns
 def convert_datetime_columns(df):
     month_mapping = {
         datetime(2025, 4, 1): "Apr'25",
@@ -194,6 +259,7 @@ def convert_datetime_columns(df):
     df_copy.columns = [month_mapping.get(col, col) if isinstance(col, datetime) else col for col in df_copy.columns]
     return df_copy
 
+# Load data
 @st.cache_data(ttl=300)
 def load_data(uploaded_file=None):
     try:
@@ -215,6 +281,7 @@ def load_data(uploaded_file=None):
         st.error(f"Error loading data: {str(e)}")
         return None
 
+# Transform to long format
 def transform_to_long(df, value_name='Value'):
     month_cols = [col for col in df.columns if "'" in str(col) and 'Total' not in str(col)]
     id_cols = ['Project', 'Region', 'FH', 'PH']
@@ -228,6 +295,7 @@ def transform_to_long(df, value_name='Value'):
     )
     return df_long
 
+# Get quarter
 def get_quarter(month):
     month_mapping = {
         "Apr'25": "Q1", "May'25": "Q1", "Jun'25": "Q1",
@@ -237,12 +305,22 @@ def get_quarter(month):
     }
     return month_mapping.get(month, "Q1")
 
+# Calculate CM%
 def calculate_cm_percentage(revenue, cm):
     if pd.isna(revenue) or pd.isna(cm) or revenue == 0:
         return 0
     return (cm / revenue) * 100
 
-def forecast_future_values(historical_values, periods_ahead=12):
+# Calculate forecast accuracy
+def calculate_forecast_accuracy(forecast, actual):
+    if pd.isna(forecast) or pd.isna(actual) or forecast == 0:
+        return 0
+    accuracy = 100 - abs((forecast - actual) / forecast * 100)
+    return max(0, accuracy)  # Ensure non-negative
+
+# Forecast revenue using linear regression
+def forecast_future_values(historical_values, periods_ahead=3):
+    """Forecast future values using linear regression"""
     if len(historical_values) < 3:
         return [historical_values[-1]] * periods_ahead if len(historical_values) > 0 else [0] * periods_ahead
     
@@ -257,550 +335,64 @@ def forecast_future_values(historical_values, periods_ahead=12):
     
     return forecasted.tolist()
 
-# Login page
-def show_login_page():
-    st.markdown("# 💰 Financial Health Dashboard")
-    st.markdown("### Please login to continue")
+# Simple chatbot
+def answer_question(question, df):
+    """Simple rule-based chatbot for answering data questions"""
+    question_lower = question.lower()
     
-    col1, col2, col3 = st.columns([1, 2, 1])
-    
-    with col2:
-        st.markdown("<br>", unsafe_allow_html=True)
-        username = st.text_input("Username", key="login_username")
-        password = st.text_input("Password", type="password", key="login_password")
+    try:
+        if 'total revenue' in question_lower or 'revenue total' in question_lower:
+            total_rev = df['Taggd Rev Budget'].sum()
+            return f"Total Revenue (Budget): {format_currency(total_rev)}"
         
-        col_a, col_b, col_c = st.columns([1, 1, 1])
-        with col_b:
-            if st.button("🔐 Login", use_container_width=True):
-                if login(username, password):
-                    st.success("✅ Login successful!")
-                    st.rerun()
-                else:
-                    st.error("❌ Invalid username or password")
+        elif 'cm%' in question_lower or 'margin' in question_lower:
+            rev = df['Taggd Rev Budget'].sum()
+            cm = df['Taggd CM Budget'].sum()
+            cm_pct = calculate_cm_percentage(rev, cm)
+            return f"Overall CM%: {format_percentage(cm_pct)}"
         
-        st.markdown("<br>", unsafe_allow_html=True)
-        with st.expander("ℹ️ Demo Credentials"):
-            st.markdown("""
-            **Admin Account:**
-            - Username: `admin`
-            - Password: `admin123`
-            - Access: Full access to all features
-            
-            **Editor Account:**
-            - Username: `user2`
-            - Password: `user123`
-            - Access: View and edit data
-            
-            **Viewer Account:**
-            - Username: `user1`
-            - Password: `user123`
-            - Access: View only
-            """)
-
-# Calculator page
-def show_calculator_page():
-    st.markdown("# 🧮 Advanced KPI Calculator")
-    st.markdown("### Calculate and predict various financial metrics")
-    
-    st.markdown("---")
-    
-    # Calculator section
-    st.markdown("## 💡 Metric Calculator")
-    
-    calc_col1, calc_col2, calc_col3 = st.columns(3)
-    
-    with calc_col1:
-        st.markdown("### 📊 Input Values")
-        calc_revenue = st.number_input("Revenue (₹L)", min_value=0.0, value=1000.0, step=100.0, key="calc_revenue")
-        calc_cm = st.number_input("Contribution Margin (₹L)", min_value=0.0, value=500.0, step=50.0, key="calc_cm")
-        calc_headcount = st.number_input("Headcount", min_value=0, value=50, step=1, key="calc_headcount")
-        calc_productivity = st.number_input("Revenue Productivity (₹)", min_value=0.0, value=200000.0, step=10000.0, key="calc_productivity")
-    
-    with calc_col2:
-        st.markdown("### 📈 Additional Inputs")
-        calc_unbilled = st.number_input("Unbilled (₹L)", min_value=0.0, value=100.0, step=10.0, key="calc_unbilled")
-        calc_pending = st.number_input("Pending Payment (₹L)", min_value=0.0, value=50.0, step=10.0, key="calc_pending")
-        calc_days = st.number_input("Days in Period", min_value=1, value=30, step=1, key="calc_days")
-        calc_target_cm_pct = st.number_input("Target CM%", min_value=0.0, value=50.0, step=1.0, key="calc_target_cm")
-    
-    with calc_col3:
-        st.markdown("### 📊 Calculated Metrics")
+        elif 'project' in question_lower and 'top' in question_lower:
+            top_projects = df.groupby('Project')['Taggd Rev Budget'].sum().nlargest(5)
+            result = "Top 5 Projects by Revenue:\\n"
+            for project, revenue in top_projects.items():
+                result += f"- {project}: {format_currency(revenue)}\\n"
+            return result
         
-        # Calculate metrics
-        calc_cm_pct = calculate_cm_percentage(calc_revenue, calc_cm)
-        calc_rev_productivity = (calc_revenue / calc_headcount) if calc_headcount > 0 else 0
-        calc_unbilled_pct = (calc_unbilled / calc_revenue * 100) if calc_revenue > 0 else 0
-        calc_dso = (calc_pending / calc_revenue * calc_days) if calc_revenue > 0 else 0
+        elif 'headcount' in question_lower:
+            actual_hc = df['Actual Headcount'].mean()
+            return f"Average Headcount: {format_number(actual_hc)}"
         
-        st.metric("CM%", f"{calc_cm_pct:.1f}%", delta=f"{calc_cm_pct - calc_target_cm_pct:+.1f}pp from target")
-        st.metric("Revenue Productivity", f"₹{calc_rev_productivity:,.0f}")
-        st.metric("Unbilled %", f"{calc_unbilled_pct:.1f}%")
-        st.metric("DSO (days)", f"{calc_dso:.0f}")
-    
-    st.markdown("---")
-    
-    # Prediction section
-    st.markdown("## 🔮 Headcount Prediction")
-    st.markdown("### Predict required headcount based on revenue and productivity targets")
-    
-    pred_col1, pred_col2, pred_col3 = st.columns(3)
-    
-    with pred_col1:
-        st.markdown("### 📊 Target Inputs")
-        target_revenue = st.number_input("Target Revenue (₹L)", min_value=0.0, value=2000.0, step=100.0, key="target_revenue")
-        target_productivity = st.number_input("Target Productivity (₹/person)", min_value=0.0, value=200000.0, step=10000.0, key="target_productivity")
-        current_headcount = st.number_input("Current Headcount", min_value=0, value=50, step=1, key="current_hc")
-    
-    with pred_col2:
-        st.markdown("### 🎯 Prediction Results")
+        elif 'unbilled' in question_lower:
+            unbilled = df['Taggd Unbilled'].sum()
+            return f"Total Unbilled: {format_currency(unbilled)}"
         
-        # Predict headcount
-        target_revenue_lakhs = target_revenue
-        predicted_headcount = (target_revenue_lakhs / target_productivity) if target_productivity > 0 else 0
-        headcount_gap = predicted_headcount - current_headcount
-        headcount_gap_pct = (headcount_gap / current_headcount * 100) if current_headcount > 0 else 0
+        elif 'pending' in question_lower:
+            pending = df['Taggd Pending Payment'].sum()
+            return f"Total Pending Payment: {format_currency(pending)}"
         
-        st.metric("Required Headcount", f"{predicted_headcount:.0f}", delta=f"{headcount_gap:+.0f} from current")
-        st.metric("Gap %", f"{headcount_gap_pct:+.1f}%")
+        elif 'dso' in question_lower or 'collection' in question_lower:
+            dso = df['Taggd DSO Collection'].mean()
+            return f"Average DSO: {format_number(dso)} days"
         
-        if headcount_gap > 0:
-            st.info(f"💡 **Hiring Need**: You need to hire approximately **{int(headcount_gap)}** people to achieve target revenue with target productivity.")
-        elif headcount_gap < 0:
-            st.warning(f"⚠️ **Over-staffed**: You have approximately **{int(abs(headcount_gap))}** more people than needed for target revenue.")
         else:
-            st.success("✅ **Optimal**: Current headcount matches the requirement!")
+            return "I can help you with questions about: total revenue, CM%, top projects, headcount, unbilled amounts, pending payments, and DSO. Please ask a specific question!"
     
-    with pred_col3:
-        st.markdown("### 📈 Scenario Analysis")
-        
-        # Scenario planning
-        productivity_increase = st.slider("Productivity Increase %", min_value=-20, max_value=50, value=0, step=5, key="prod_increase")
-        
-        adjusted_productivity = target_productivity * (1 + productivity_increase / 100)
-        adjusted_headcount = (target_revenue_lakhs / adjusted_productivity) if adjusted_productivity > 0 else 0
-        adjusted_gap = adjusted_headcount - current_headcount
-        
-        st.metric(f"HC @ {productivity_increase:+d}% Productivity", f"{adjusted_headcount:.0f}", delta=f"{adjusted_gap:+.0f}")
-        
-        st.markdown(f"""
-        **Scenario**: If productivity improves by **{productivity_increase}%**:
-        - New productivity: ₹{adjusted_productivity:,.0f}/person
-        - Required headcount: **{adjusted_headcount:.0f}**
-        - Hiring/redundancy: **{adjusted_gap:+.0f}** people
-        """)
+    except Exception as e:
+        return f"Sorry, I couldn't process that question. Error: {str(e)}"
 
-# User guide page
-def show_user_guide():
-    st.markdown("# 📚 User Guide")
-    st.markdown("### Comprehensive guide to using the Financial Health Dashboard")
-    
-    # Quick Start
-    with st.expander("🚀 Quick Start Guide", expanded=True):
-        st.markdown("""
-        ## Getting Started
-        
-        1. **Login**: Use your credentials to access the dashboard
-        2. **Select Period**: Choose Monthly, Quarterly, YTD, or Annual view
-        3. **Apply Filters**: Filter by Region, Practice Head, Function Head, or Project
-        4. **View Metrics**: Review the 16 KPI cards and 7 charts
-        5. **Export Data**: Download CSV for further analysis
-        
-        ### First Time Access
-        - Windows/Linux: Press `Ctrl + Shift + R` to hard refresh
-        - Mac: Press `Cmd + Shift + R` to hard refresh
-        """)
-    
-    # Dashboard Features
-    with st.expander("📊 Dashboard Features"):
-        st.markdown("""
-        ## Main Dashboard
-        
-        ### KPI Cards (16)
-        1. **Revenue (Actual)** - Current actual revenue with Budget comparison
-        2. **CM% (Actual)** - Contribution margin percentage
-        3. **Forecast Accuracy (Revenue)** - How accurate are forecasts
-        4. **Forecast Accuracy (CM)** - CM forecast accuracy
-        5. **Revenue Productivity** - Revenue per person
-        6. **Taggd Productivity** - Team productivity metric
-        7. **Taggd Source** - Source efficiency percentage
-        8. **Headcount** - Actual vs Approved comparison
-        9. **Unbilled** - Outstanding unbilled work
-        10. **Pending Payment** - Collections due
-        11. **Revenue Collection** - Actual collections
-        12. **Avg Monthly Unbilled** - Average per month
-        
-        ### RAG Indicators
-        - 🟢 **Green**: Performance >+5% (excellent)
-        - 🟡 **Amber**: Performance -5% to +5% (monitor)
-        - 🔴 **Red**: Performance <-5% (needs attention)
-        
-        ### Charts (7)
-        1. Revenue: Budget vs Forecast vs Actual
-        2. CM%: Budget vs Forecast vs Actual
-        3. Revenue Forecast (Next 3 months)
-        4. CM Forecast (Next 3 months)
-        5. Top N Projects
-        6. Productivity Speed
-        7. Data Table
-        """)
-    
-    # Calculator Guide
-    with st.expander("🧮 Calculator Guide"):
-        st.markdown("""
-        ## KPI Calculator
-        
-        ### Input Fields
-        - **Revenue (₹L)**: Enter total revenue in Lakhs
-        - **Contribution Margin (₹L)**: Enter CM in Lakhs
-        - **Headcount**: Number of employees
-        - **Revenue Productivity**: Revenue per person
-        - **Unbilled (₹L)**: Unbilled amount
-        - **Pending Payment (₹L)**: Pending collections
-        - **Days in Period**: Number of days
-        
-        ### Calculated Metrics
-        1. **CM%**: (CM / Revenue) × 100
-        2. **Revenue Productivity**: Revenue / Headcount
-        3. **Unbilled %**: (Unbilled / Revenue) × 100
-        4. **DSO**: (Pending / Revenue) × Days
-        
-        ### Headcount Prediction
-        - Input target revenue and productivity
-        - System predicts required headcount
-        - Shows hiring/redundancy needs
-        - Scenario analysis with productivity changes
-        """)
-    
-    # Forecasting Guide
-    with st.expander("🔮 Forecasting & Prediction"):
-        st.markdown("""
-        ## AI-Powered Forecasting
-        
-        ### Revenue Forecast
-        - Uses Linear Regression model
-        - Based on last 12 months actuals
-        - Predicts next 12 months (FY'27)
-        - Shows confidence intervals
-        
-        ### CM Forecast
-        - Forecasts contribution margin
-        - Tracks margin trends
-        - Predicts profitability
-        
-        ### Productivity Speed
-        - Shows % of target achieved
-        - Estimates time to target
-        - Gap analysis
-        
-        ### How to Use
-        1. Navigate to "Prediction & Forecasting" in sidebar
-        2. Select forecast type (Revenue/CM/Both)
-        3. Adjust forecast horizon (3-12 months)
-        4. View charts and insights
-        5. Download forecast data
-        """)
-    
-    # Chatbot Guide
-    with st.expander("💬 AI Chatbot Guide"):
-        st.markdown("""
-        ## Using the AI Assistant
-        
-        ### Sample Questions
-        - "What is the total revenue?"
-        - "Show me CM%"
-        - "Top 5 projects by revenue"
-        - "What is the average headcount?"
-        - "How much is unbilled?"
-        - "What is the DSO?"
-        
-        ### Features
-        - Natural language understanding
-        - Context-aware responses
-        - Chat history (last 5 conversations)
-        - Data-driven answers
-        
-        ### Tips
-        - Be specific in your questions
-        - Use keywords like "total", "average", "top"
-        - Refer to metrics by name
-        """)
-    
-    # Admin Features
-    if check_permission('admin'):
-        with st.expander("👨‍💼 Admin Features"):
-            st.markdown("""
-            ## Admin-Only Features
-            
-            ### User Management
-            - View login history
-            - Manage user roles
-            - Add/remove users
-            
-            ### Data Management
-            - Upload new data files
-            - Edit existing data
-            - Export full database
-            
-            ### Settings
-            - Configure RAG thresholds
-            - Customize dashboard layout
-            - Set up email alerts
-            
-            ### Audit Trail
-            - View all user activities
-            - Track data changes
-            - Generate audit reports
-            """)
-    
-    # Troubleshooting
-    with st.expander("🔧 Troubleshooting"):
-        st.markdown("""
-        ## Common Issues
-        
-        ### Dashboard Not Loading
-        - Hard refresh browser (Ctrl+Shift+R or Cmd+Shift+R)
-        - Clear browser cache
-        - Check internet connection
-        
-        ### Data Not Updating
-        - Re-upload Excel file
-        - Verify file format (.xlsx)
-        - Check all 16 sheets exist
-        
-        ### Charts Not Rendering
-        - Change filter selection
-        - Refresh page
-        - Try different browser
-        
-        ### Login Issues
-        - Verify username/password
-        - Contact admin for password reset
-        - Check account status
-        """)
-
-# Forecasting page
-def show_forecasting_page(df):
-    st.markdown("# 🔮 Prediction & Forecasting")
-    st.markdown("### AI-powered forecasts for next fiscal year (FY'27)")
-    
+# Main app
+def main():
+    # Header
+    st.markdown(f"# 💼 Taggd Financial Dashboard Pro")
+    st.markdown(f"### {get_greeting()} Advanced Financial Analytics & Insights")
     st.markdown("---")
     
-    # Forecast controls
-    col1, col2, col3 = st.columns(3)
-    
-    with col1:
-        forecast_type = st.selectbox("Forecast Type", ['Revenue', 'CM', 'Both'], key="forecast_type")
-    
-    with col2:
-        forecast_months = st.slider("Forecast Horizon (months)", min_value=3, max_value=12, value=12, step=1, key="forecast_months")
-    
-    with col3:
-        confidence_level = st.selectbox("Confidence Level", ['80%', '90%', '95%'], index=1, key="confidence")
-    
-    st.markdown("---")
-    
-    # Prepare historical data
-    month_order = ["Apr'25", "May'25", "Jun'25", "Jul'25", "Aug'25", "Sep'25", 
-                   "Oct'25", "Nov'25", "Dec'25", "Jan'26", "Feb'26", "Mar'26"]
-    
-    monthly_data = df.groupby('Month').agg({
-        'Taggd Rev Budget': 'sum',
-        ' Taggd Rev Actual': 'sum',
-        'Taggd CM Budget': 'sum',
-        'Taggd CM Actual': 'sum'
-    }).reset_index()
-    
-    monthly_data['Month_Order'] = monthly_data['Month'].apply(lambda x: month_order.index(x) if x in month_order else 999)
-    monthly_data = monthly_data.sort_values('Month_Order')
-    
-    # Generate forecasts
-    historical_rev = monthly_data[' Taggd Rev Actual'].tolist()
-    forecasted_rev = forecast_future_values(historical_rev, periods_ahead=forecast_months)
-    
-    historical_cm = monthly_data['Taggd CM Actual'].tolist()
-    forecasted_cm = forecast_future_values(historical_cm, periods_ahead=forecast_months)
-    
-    # Generate future month names
-    future_months_fy27 = ["Apr'26", "May'26", "Jun'26", "Jul'26", "Aug'26", "Sep'26",
-                          "Oct'26", "Nov'26", "Dec'26", "Jan'27", "Feb'27", "Mar'27"]
-    future_months = future_months_fy27[:forecast_months]
-    
-    # Display forecasts
-    if forecast_type in ['Revenue', 'Both']:
-        st.markdown("## 💰 Revenue Forecast (FY'27)")
-        
-        col1, col2 = st.columns([2, 1])
-        
-        with col1:
-            fig_rev = go.Figure()
-            
-            # Historical actual
-            fig_rev.add_trace(go.Scatter(
-                x=monthly_data['Month'],
-                y=historical_rev,
-                mode='lines+markers',
-                name='Historical Actual (FY\'26)',
-                line=dict(color='#667eea', width=3)
-            ))
-            
-            # Forecasted
-            fig_rev.add_trace(go.Scatter(
-                x=future_months,
-                y=forecasted_rev,
-                mode='lines+markers',
-                name=f'Forecasted (FY\'27)',
-                line=dict(color='#f093fb', width=3, dash='dash')
-            ))
-            
-            # Add confidence interval
-            upper_bound = [val * 1.1 for val in forecasted_rev]
-            lower_bound = [val * 0.9 for val in forecasted_rev]
-            
-            fig_rev.add_trace(go.Scatter(
-                x=future_months + future_months[::-1],
-                y=upper_bound + lower_bound[::-1],
-                fill='toself',
-                fillcolor='rgba(240, 147, 251, 0.2)',
-                line=dict(color='rgba(255,255,255,0)'),
-                name=f'{confidence_level} Confidence'
-            ))
-            
-            fig_rev.update_layout(
-                height=400,
-                hovermode='x unified',
-                xaxis_title="Month",
-                yaxis_title="Revenue (₹L)"
-            )
-            
-            st.plotly_chart(fig_rev, use_container_width=True)
-        
-        with col2:
-            st.markdown("### 📊 Forecast Summary")
-            
-            total_fy26 = sum(historical_rev)
-            total_forecast = sum(forecasted_rev)
-            yoy_growth = ((total_forecast - total_fy26) / total_fy26 * 100) if total_fy26 > 0 else 0
-            
-            st.metric("FY'26 Total", format_currency(total_fy26))
-            st.metric("FY'27 Forecast", format_currency(total_forecast), delta=f"{yoy_growth:+.1f}% YoY")
-            st.metric("Average Monthly", format_currency(total_forecast / forecast_months))
-            
-            st.markdown("""
-            **Key Insights:**
-            - Forecast based on historical trends
-            - Linear regression model
-            - Confidence intervals shown
-            - Assumes similar market conditions
-            """)
-    
-    if forecast_type in ['CM', 'Both']:
-        st.markdown("---")
-        st.markdown("## 📊 CM Forecast (FY'27)")
-        
-        col1, col2 = st.columns([2, 1])
-        
-        with col1:
-            fig_cm = go.Figure()
-            
-            # Historical actual
-            fig_cm.add_trace(go.Scatter(
-                x=monthly_data['Month'],
-                y=historical_cm,
-                mode='lines+markers',
-                name='Historical Actual (FY\'26)',
-                line=dict(color='#764ba2', width=3)
-            ))
-            
-            # Forecasted
-            fig_cm.add_trace(go.Scatter(
-                x=future_months,
-                y=forecasted_cm,
-                mode='lines+markers',
-                name=f'Forecasted (FY\'27)',
-                line=dict(color='#f5576c', width=3, dash='dash')
-            ))
-            
-            # Add confidence interval
-            upper_bound = [val * 1.1 for val in forecasted_cm]
-            lower_bound = [val * 0.9 for val in forecasted_cm]
-            
-            fig_cm.add_trace(go.Scatter(
-                x=future_months + future_months[::-1],
-                y=upper_bound + lower_bound[::-1],
-                fill='toself',
-                fillcolor='rgba(245, 87, 108, 0.2)',
-                line=dict(color='rgba(255,255,255,0)'),
-                name=f'{confidence_level} Confidence'
-            ))
-            
-            fig_cm.update_layout(
-                height=400,
-                hovermode='x unified',
-                xaxis_title="Month",
-                yaxis_title="Contribution Margin (₹L)"
-            )
-            
-            st.plotly_chart(fig_cm, use_container_width=True)
-        
-        with col2:
-            st.markdown("### 📊 CM Summary")
-            
-            total_cm_fy26 = sum(historical_cm)
-            total_cm_forecast = sum(forecasted_cm)
-            total_rev_forecast = sum(forecasted_rev) if forecast_type == 'Both' else sum(historical_rev)
-            cm_pct_forecast = calculate_cm_percentage(total_rev_forecast, total_cm_forecast)
-            
-            st.metric("FY'26 Total CM", format_currency(total_cm_fy26))
-            st.metric("FY'27 Forecast CM", format_currency(total_cm_forecast))
-            st.metric("Forecasted CM%", f"{cm_pct_forecast:.1f}%")
-            
-            st.markdown("""
-            **Key Insights:**
-            - Maintains historical CM% trend
-            - Accounts for seasonality
-            - Based on FY'26 performance
-            - Consider market factors
-            """)
-    
-    st.markdown("---")
-    
-    # Forecast data table
-    st.markdown("## 📋 Forecast Data Table")
-    
-    forecast_df = pd.DataFrame({
-        'Month': future_months,
-        'Forecasted Revenue (₹L)': forecasted_rev[:len(future_months)],
-        'Forecasted CM (₹L)': forecasted_cm[:len(future_months)]
-    })
-    forecast_df['Forecasted CM%'] = forecast_df.apply(
-        lambda row: calculate_cm_percentage(row['Forecasted Revenue (₹L)'], row['Forecasted CM (₹L)']),
-        axis=1
-    )
-    
-    st.dataframe(forecast_df, use_container_width=True)
-    
-    # Export forecast
-    csv = forecast_df.to_csv(index=False).encode('utf-8')
-    st.download_button(
-        label="📥 Download Forecast Data (CSV)",
-        data=csv,
-        file_name=f"fy27_forecast_{datetime.now().strftime('%Y%m%d')}.csv",
-        mime="text/csv",
-    )
-
-# Main dashboard (existing code with modifications)
-def show_main_dashboard():
-    # Add logo placeholder
-    st.markdown("# 💰 Financial Health Dashboard")
-    st.markdown(f"### {get_greeting()} Welcome, {st.session_state.user} ({st.session_state.role})")
-    st.markdown("---")
-    
-    # Data upload section
-    st.sidebar.markdown("## 📤 Data Management")
+    # Sidebar
+    st.sidebar.markdown("## 📤 Data Upload")
     uploaded_file = st.sidebar.file_uploader(
         "Upload Excel File",
         type=['xlsx', 'xls'],
-        help="Upload a new Excel file"
+        help="Upload a new Excel file with the same structure"
     )
     
     if uploaded_file is not None:
@@ -813,7 +405,7 @@ def show_main_dashboard():
         sheets = load_data()
     
     if sheets is None:
-        st.error("Failed to load data.")
+        st.error("Failed to load data. Please upload a valid Excel file.")
         return
     
     st.sidebar.markdown("---")
@@ -821,60 +413,71 @@ def show_main_dashboard():
     
     first_sheet = list(sheets.values())[0]
     
-    # [Rest of the main dashboard code continues...]
-    # Due to length, I'll show key additions below
-    
-    st.info("✨ Main dashboard content (16 KPI cards, 7 charts, etc.) displayed here")
-
-# Sidebar navigation
-def sidebar_navigation():
-    st.sidebar.markdown(f"## 👤 Logged in as: {st.session_state.user}")
-    st.sidebar.markdown(f"**Role**: {st.session_state.role}")
-    
-    if st.sidebar.button("🚪 Logout"):
-        logout()
-        st.rerun()
-    
-    st.sidebar.markdown("---")
-    st.sidebar.markdown("## 🧭 Navigation")
-    
-    page = st.sidebar.radio(
-        "Select Page",
-        ['🏠 Dashboard', '🧮 Calculator', '📚 User Guide', '🔮 Forecasting', '💬 Suggestions'],
-        key="navigation"
+    # Period filter
+    period = st.sidebar.selectbox(
+        "📅 Period View",
+        ['Monthly', 'Quarterly', 'YTD', 'Annual'],
+        index=0
     )
     
-    # Admin-only pages
-    if check_permission('admin'):
-        st.sidebar.markdown("---")
-        st.sidebar.markdown("## 👨‍💼 Admin")
-        admin_page = st.sidebar.checkbox("📊 Login History", key="admin_login")
-        edit_mode = st.sidebar.checkbox("✏️ Edit Mode", key="edit_mode")
-    else:
-        admin_page = False
-        edit_mode = False
+    month_cols = [col for col in first_sheet.columns if "'" in str(col) and 'Total' not in str(col)]
+    month_order = ["Apr'25", "May'25", "Jun'25", "Jul'25", "Aug'25", "Sep'25", 
+                   "Oct'25", "Nov'25", "Dec'25", "Jan'26", "Feb'26", "Mar'26"]
     
-    return page, admin_page, edit_mode
-
-# Main app
-def main():
-    if st.session_state.user is None:
-        show_login_page()
+    selected_month = None
+    selected_quarter = None
+    selected_months = []
+    
+    if period == 'Monthly':
+        selected_month = st.sidebar.selectbox("📆 Select Month", month_order, index=len(month_order)-1)
+        selected_months = [selected_month]
+    elif period == 'Quarterly':
+        quarter_options = ['Q1', 'Q2', 'Q3', 'Q4']
+        selected_quarter = st.sidebar.selectbox("📊 Select Quarter", quarter_options, index=3)
+        quarter_months = {
+            'Q1': ["Apr'25", "May'25", "Jun'25"],
+            'Q2': ["Jul'25", "Aug'25", "Sep'25"],
+            'Q3': ["Oct'25", "Nov'25", "Dec'25"],
+            'Q4': ["Jan'26", "Feb'26", "Mar'26"]
+        }
+        selected_months = quarter_months[selected_quarter]
+    elif period == 'YTD':
+        ytd_month = st.sidebar.selectbox("📆 YTD till Month", month_order, index=len(month_order)-1)
+        ytd_idx = month_order.index(ytd_month)
+        selected_months = month_order[:ytd_idx+1]
     else:
-        page, admin_page, edit_mode = sidebar_navigation()
-        
-        # Load data for all pages
-        sheets = load_data()
-        if sheets is None:
-            st.error("Failed to load data.")
-            return
-        
-        # Process data
+        selected_months = month_order
+    
+    # Dimension filters
+    st.sidebar.markdown("---")
+    st.sidebar.markdown("### 🔍 Dimension Filters")
+    
+    regions = ['All'] + sorted([str(x) for x in first_sheet['Region'].unique() if pd.notna(x)])
+    selected_region = st.sidebar.selectbox("🌍 Region", regions)
+    
+    ph_list = ['All'] + sorted([str(x) for x in first_sheet['PH'].unique() if pd.notna(x)])
+    selected_ph = st.sidebar.selectbox("👤 Practice Head", ph_list)
+    
+    fh_list = ['All'] + sorted([str(x) for x in first_sheet['FH'].unique() if pd.notna(x)])
+    selected_fh = st.sidebar.selectbox("💼 Function Head", fh_list)
+    
+    projects = ['All'] + sorted([str(x) for x in first_sheet['Project'].unique() if pd.notna(x)])
+    selected_project = st.sidebar.selectbox("🏗️ Project", projects)
+    
+    # Top N Projects filter
+    st.sidebar.markdown("---")
+    st.sidebar.markdown("### 📊 Top N Projects")
+    top_n = st.sidebar.slider("Number of Top Projects", min_value=3, max_value=20, value=5, step=1)
+    
+    # Process data
+    try:
         data_dict = {}
+        
         for sheet_name, df in sheets.items():
             df_long = transform_to_long(df, value_name=sheet_name)
             data_dict[sheet_name] = df_long
         
+        # Merge all data
         df = data_dict['Taggd Rev Budget']
         for sheet_name, df_long in data_dict.items():
             if sheet_name != 'Taggd Rev Budget':
@@ -883,56 +486,488 @@ def main():
         df = df.fillna(0)
         df['Quarter'] = df['Month'].apply(get_quarter)
         
+        # Convert numeric columns
         numeric_cols = [col for col in df.columns if col not in ['Project', 'Region', 'FH', 'PH', 'Month', 'Quarter']]
         for col in numeric_cols:
             df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0)
         
-        # Show selected page
-        if admin_page:
-            st.markdown("# 📊 Login History")
-            if st.session_state.login_history:
-                login_df = pd.DataFrame(st.session_state.login_history)
-                st.dataframe(login_df, use_container_width=True)
+        # Apply filters
+        df_filtered = df.copy()
+        
+        if selected_region != 'All':
+            df_filtered = df_filtered[df_filtered['Region'].astype(str) == selected_region]
+        if selected_ph != 'All':
+            df_filtered = df_filtered[df_filtered['PH'].astype(str) == selected_ph]
+        if selected_fh != 'All':
+            df_filtered = df_filtered[df_filtered['FH'].astype(str) == selected_fh]
+        if selected_project != 'All':
+            df_filtered = df_filtered[df_filtered['Project'].astype(str) == selected_project]
+        
+        df_filtered = df_filtered[df_filtered['Month'].isin(selected_months)]
+        
+        if len(df_filtered) == 0:
+            st.warning("⚠️ No data available for selected filters.")
+            return
+        
+        # Calculate metrics (CORRECTED based on user input)
+        rev_budget = df_filtered['Taggd Rev Budget'].sum()
+        rev_forecast = df_filtered['Taggd Rev Forecast'].sum() if 'Taggd Rev Forecast' in df_filtered.columns else 0
+        rev_actual = df_filtered[' Taggd Rev Actual'].sum() if ' Taggd Rev Actual' in df_filtered.columns else 0
+        
+        cm_budget = df_filtered['Taggd CM Budget'].sum()
+        cm_forecast = df_filtered['Taggd Forecast CM'].sum() if 'Taggd Forecast CM' in df_filtered.columns else 0
+        cm_actual = df_filtered['Taggd CM Actual'].sum() if 'Taggd CM Actual' in df_filtered.columns else 0
+        
+        # CM% calculations
+        cm_pct_budget = calculate_cm_percentage(rev_budget, cm_budget)
+        cm_pct_forecast = calculate_cm_percentage(rev_forecast, cm_forecast)
+        cm_pct_actual = calculate_cm_percentage(rev_actual, cm_actual)
+        
+        # CORRECTED: Revenue Productivity Actual (from sheet)
+        rev_prod_actual = df_filtered['Revenue Productivity Actual'].mean() if 'Revenue Productivity Actual' in df_filtered.columns else 0
+        rev_prod_target = df_filtered['Rev Target Productivity'].mean() if 'Rev Target Productivity' in df_filtered.columns else 0
+        
+        # CORRECTED: Taggd Productivity = Taggd Productivity Joiner (NOT Taggd Source)
+        taggd_productivity = df_filtered['Taggd Productivity Joiner'].mean() if 'Taggd Productivity Joiner' in df_filtered.columns else 0
+        
+        # CORRECTED: Taggd Source (separate from productivity)
+        taggd_source = df_filtered['Taggd Source'].mean() if 'Taggd Source' in df_filtered.columns else 0
+        taggd_source_pct = taggd_source * 100  # Convert to percentage
+        taggd_source_variance = taggd_source_pct - 100
+        
+        # Financial metrics
+        unbilled = df_filtered['Taggd Unbilled'].sum() if 'Taggd Unbilled' in df_filtered.columns else 0
+        pending_payment = df_filtered['Taggd Pending Payment'].sum() if 'Taggd Pending Payment' in df_filtered.columns else 0
+        
+        # CORRECTED: DSO Collection means Taggd Collection Rev
+        rev_collection = df_filtered['Taggd DSO Collection'].sum() if 'Taggd DSO Collection' in df_filtered.columns else 0
+        
+        # NEW: Average Monthly Metrics
+        num_months = len(selected_months)
+        avg_monthly_pending = pending_payment / num_months if num_months > 0 else 0
+        avg_monthly_unbilled = unbilled / num_months if num_months > 0 else 0
+        avg_monthly_collection = rev_collection / num_months if num_months > 0 else 0
+        
+        # NEW: Unbilled %
+        unbilled_pct = (unbilled / rev_actual * 100) if rev_actual != 0 else 0
+        
+        # NEW: Forecast Accuracy
+        forecast_accuracy_rev = calculate_forecast_accuracy(rev_forecast, rev_actual)
+        forecast_accuracy_cm = calculate_forecast_accuracy(cm_forecast, cm_actual)
+        
+        # CORRECTED: Headcount from actual sheets
+        actual_hc = df_filtered['Actual Headcount'].mean() if 'Actual Headcount' in df_filtered.columns else 0
+        approved_hc = df_filtered['Approved Headcount'].mean() if 'Approved Headcount' in df_filtered.columns else 0
+        hc_variance = actual_hc - approved_hc
+        hc_variance_pct = (hc_variance / approved_hc * 100) if approved_hc != 0 else 0
+        
+        # Display KPIs with RAG indicators
+        st.markdown("## 📊 Key Performance Indicators")
+        
+        # Row 1: Revenue & CM metrics
+        col1, col2, col3, col4 = st.columns(4)
+        
+        with col1:
+            rev_var = rev_actual - rev_budget
+            rev_var_pct = (rev_var / rev_budget * 100) if rev_budget != 0 else 0
+            rag_status, rag_symbol = get_rag_status(rev_var_pct, positive_is_good=True)
+            card_class = f"metric-card-{rag_status}" if rev_var_pct < 0 else "metric-card"
+            st.markdown(f"""
+            <div class="{card_class}">
+                <div class="metric-title">💰 Revenue (Actual) {rag_symbol}</div>
+                <div class="metric-value">{format_currency(rev_actual)}</div>
+                <div class="metric-delta">Budget: {format_currency(rev_budget)} ({rev_var_pct:+.1f}%)</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with col2:
+            cm_var = cm_pct_actual - cm_pct_budget
+            rag_status, rag_symbol = get_rag_status(cm_var, positive_is_good=True)
+            card_class = f"metric-card-{rag_status}" if cm_var < 0 else "metric-card"
+            st.markdown(f"""
+            <div class="{card_class}">
+                <div class="metric-title">📊 CM% (Actual) {rag_symbol}</div>
+                <div class="metric-value">{format_percentage(cm_pct_actual)}</div>
+                <div class="metric-delta">Budget: {format_percentage(cm_pct_budget)} ({cm_var:+.1f}pp)</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with col3:
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-title">🎯 Forecast Accuracy (Rev)</div>
+                <div class="metric-value">{format_percentage(forecast_accuracy_rev)}</div>
+                <div class="metric-delta">Forecast: {format_currency(rev_forecast)}</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with col4:
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-title">📈 Forecast Accuracy (CM)</div>
+                <div class="metric-value">{format_percentage(forecast_accuracy_cm)}</div>
+                <div class="metric-delta">Forecast CM%: {format_percentage(cm_pct_forecast)}</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        st.markdown("<br>", unsafe_allow_html=True)
+        
+        # Row 2: Productivity metrics
+        col1, col2, col3, col4 = st.columns(4)
+        
+        with col1:
+            prod_var = rev_prod_actual - rev_prod_target
+            prod_var_pct = (prod_var / rev_prod_target * 100) if rev_prod_target != 0 else 0
+            rag_status, rag_symbol = get_rag_status(prod_var_pct, positive_is_good=True)
+            card_class = f"metric-card-{rag_status}" if prod_var_pct < 0 else "metric-card"
+            st.markdown(f"""
+            <div class="{card_class}">
+                <div class="metric-title">⚡ Revenue Productivity {rag_symbol}</div>
+                <div class="metric-value">₹{format_number(rev_prod_actual)}</div>
+                <div class="metric-delta">Target: ₹{format_number(rev_prod_target)} ({prod_var_pct:+.1f}%)</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with col2:
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-title">👥 Taggd Productivity</div>
+                <div class="metric-value">{taggd_productivity:.2f}</div>
+                <div class="metric-delta">Per Resource</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with col3:
+            rag_status, rag_symbol = get_rag_status(taggd_source_variance, positive_is_good=True)
+            card_class = f"metric-card-{rag_status}" if taggd_source_variance < 0 else "metric-card"
+            st.markdown(f"""
+            <div class="{card_class}">
+                <div class="metric-title">📌 Taggd Source {rag_symbol}</div>
+                <div class="metric-value">{format_percentage(taggd_source_pct)}</div>
+                <div class="metric-delta">Target: 100% ({taggd_source_variance:+.1f}pp)</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with col4:
+            rag_status, rag_symbol = get_rag_status(hc_variance_pct, positive_is_good=False)
+            card_class = f"metric-card-{rag_status}" if abs(hc_variance_pct) > 5 else "metric-card"
+            st.markdown(f"""
+            <div class="{card_class}">
+                <div class="metric-title">👷 Headcount {rag_symbol}</div>
+                <div class="metric-value">{format_number(actual_hc)}</div>
+                <div class="metric-delta">Approved: {format_number(approved_hc)} ({hc_variance_pct:+.1f}%)</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        st.markdown("<br>", unsafe_allow_html=True)
+        
+        # Row 3: Financial Health & Averages
+        col1, col2, col3, col4 = st.columns(4)
+        
+        with col1:
+            rag_status, rag_symbol = get_rag_status(unbilled_pct, positive_is_good=False)
+            card_class = f"metric-card-{rag_status}" if unbilled_pct > 10 else "metric-card"
+            st.markdown(f"""
+            <div class="{card_class}">
+                <div class="metric-title">📋 Unbilled {rag_symbol}</div>
+                <div class="metric-value">{format_currency(unbilled)}</div>
+                <div class="metric-delta">Unbilled %: {format_percentage(unbilled_pct)}</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with col2:
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-title">💵 Pending Payment</div>
+                <div class="metric-value">{format_currency(pending_payment)}</div>
+                <div class="metric-delta">Avg/Month: {format_currency(avg_monthly_pending)}</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with col3:
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-title">💰 Revenue Collection</div>
+                <div class="metric-value">{format_currency(rev_collection)}</div>
+                <div class="metric-delta">Avg/Month: {format_currency(avg_monthly_collection)}</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with col4:
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-title">📊 Avg Monthly Unbilled</div>
+                <div class="metric-value">{format_currency(avg_monthly_unbilled)}</div>
+                <div class="metric-delta">Per Month</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        st.markdown("---")
+        
+        # Prepare monthly data
+        monthly_data = df_filtered.groupby('Month').agg({
+            'Taggd Rev Budget': 'sum',
+            'Taggd Rev Forecast': 'sum',
+            ' Taggd Rev Actual': 'sum',
+            'Taggd CM Budget': 'sum',
+            'Taggd Forecast CM': 'sum',
+            'Taggd CM Actual': 'sum',
+            'Revenue Productivity Actual': 'mean',
+            'Rev Target Productivity': 'mean',
+            'Taggd Unbilled': 'sum',
+            'Taggd Pending Payment': 'sum',
+            'Taggd DSO Collection': 'sum',
+            'Actual Headcount': 'mean',
+            'Approved Headcount': 'mean',
+            'Taggd Productivity Joiner': 'mean',
+            'Taggd Source': 'mean'
+        }).reset_index()
+        
+        monthly_data['Month_Order'] = monthly_data['Month'].apply(lambda x: month_order.index(x) if x in month_order else 999)
+        monthly_data = monthly_data.sort_values('Month_Order')
+        
+        monthly_data['CM%_Budget'] = monthly_data.apply(lambda row: calculate_cm_percentage(row['Taggd Rev Budget'], row['Taggd CM Budget']), axis=1)
+        monthly_data['CM%_Forecast'] = monthly_data.apply(lambda row: calculate_cm_percentage(row['Taggd Rev Forecast'], row['Taggd Forecast CM']), axis=1)
+        monthly_data['CM%_Actual'] = monthly_data.apply(lambda row: calculate_cm_percentage(row[' Taggd Rev Actual'], row['Taggd CM Actual']), axis=1)
+        monthly_data['Taggd Source %'] = monthly_data['Taggd Source'] * 100
+        
+        # NEW: Forecasting Section
+        st.markdown("## 🔮 AI-Powered Forecasting & Predictions")
+        
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            st.markdown("### 📈 Revenue Forecast (Next 3 Months)")
+            historical_rev_actual = monthly_data[' Taggd Rev Actual'].tolist()
+            forecasted_rev = forecast_future_values(historical_rev_actual, periods_ahead=3)
+            
+            # Calculate productivity speed for achieving target
+            current_productivity = rev_prod_actual
+            target_productivity = rev_prod_target
+            productivity_gap = target_productivity - current_productivity
+            productivity_speed = (current_productivity / target_productivity * 100) if target_productivity != 0 else 0
+            
+            fig_forecast_rev = go.Figure()
+            fig_forecast_rev.add_trace(go.Scatter(
+                x=monthly_data['Month'], 
+                y=historical_rev_actual,
+                mode='lines+markers',
+                name='Historical Actual',
+                line=dict(color='#667eea', width=3)
+            ))
+            future_months = ["Apr'26", "May'26", "Jun'26"]
+            fig_forecast_rev.add_trace(go.Scatter(
+                x=future_months,
+                y=forecasted_rev,
+                mode='lines+markers',
+                name='Forecasted',
+                line=dict(color='#f093fb', width=3, dash='dash')
+            ))
+            fig_forecast_rev.update_layout(height=350, hovermode='x unified')
+            st.plotly_chart(fig_forecast_rev, use_container_width=True)
+            
+            st.info(f"🎯 **Productivity Speed**: {productivity_speed:.1f}% of target achieved. Gap: ₹{format_number(abs(productivity_gap))} per person.")
+        
+        with col2:
+            st.markdown("### 📊 CM Forecast (Next 3 Months)")
+            historical_cm_actual = monthly_data['Taggd CM Actual'].tolist()
+            forecasted_cm = forecast_future_values(historical_cm_actual, periods_ahead=3)
+            
+            # Calculate months to achieve target
+            if productivity_gap > 0 and current_productivity > 0:
+                monthly_improvement_rate = productivity_gap / 12  # Assume linear improvement over year
+                months_to_target = productivity_gap / monthly_improvement_rate if monthly_improvement_rate > 0 else float('inf')
+                months_to_target = min(months_to_target, 24)  # Cap at 24 months
             else:
-                st.info("No login history yet.")
-        
-        elif page == '🏠 Dashboard':
-            show_main_dashboard()
-        
-        elif page == '🧮 Calculator':
-            show_calculator_page()
-        
-        elif page == '📚 User Guide':
-            show_user_guide()
-        
-        elif page == '🔮 Forecasting':
-            show_forecasting_page(df)
-        
-        elif page == '💬 Suggestions':
-            st.markdown("# 💬 User Suggestions")
-            st.markdown("### Share your feedback and suggestions")
+                months_to_target = 0
             
-            suggestion_text = st.text_area("Your Suggestion", height=150, key="suggestion_input")
+            fig_forecast_cm = go.Figure()
+            fig_forecast_cm.add_trace(go.Scatter(
+                x=monthly_data['Month'],
+                y=historical_cm_actual,
+                mode='lines+markers',
+                name='Historical Actual',
+                line=dict(color='#764ba2', width=3)
+            ))
+            fig_forecast_cm.add_trace(go.Scatter(
+                x=future_months,
+                y=forecasted_cm,
+                mode='lines+markers',
+                name='Forecasted',
+                line=dict(color='#f5576c', width=3, dash='dash')
+            ))
+            fig_forecast_cm.update_layout(height=350, hovermode='x unified')
+            st.plotly_chart(fig_forecast_cm, use_container_width=True)
             
-            if st.button("📤 Submit Suggestion"):
-                if suggestion_text:
-                    st.session_state.suggestions.append({
-                        'user': st.session_state.user,
-                        'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-                        'suggestion': suggestion_text
-                    })
-                    st.success("✅ Thank you for your suggestion!")
-                    st.rerun()
-            
-            st.markdown("---")
-            st.markdown("## 📋 All Suggestions")
-            
-            if st.session_state.suggestions:
-                for i, sug in enumerate(reversed(st.session_state.suggestions), 1):
-                    with st.expander(f"Suggestion #{i} by {sug['user']} - {sug['timestamp']}"):
-                        st.write(sug['suggestion'])
+            if months_to_target > 0 and months_to_target < 24:
+                st.info(f"⏱️ **Time to Target**: Estimated {months_to_target:.1f} months to achieve productivity target at current pace.")
+            elif months_to_target == 0:
+                st.success("🎉 **Target Achieved**: Current productivity meets or exceeds target!")
             else:
-                st.info("No suggestions yet. Be the first to share!")
+                st.warning("⚠️ **Target Gap**: Significant gap exists. Consider strategy review.")
+        
+        st.markdown("---")
+        
+        # Charts Section
+        st.markdown("## 📈 Analytics & Insights")
+        
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            st.markdown("### 💰 Revenue: Budget vs Forecast vs Actual")
+            fig1 = go.Figure()
+            fig1.add_trace(go.Bar(name='Budget', x=monthly_data['Month'], y=monthly_data['Taggd Rev Budget'], marker_color='#667eea'))
+            fig1.add_trace(go.Bar(name='Forecast', x=monthly_data['Month'], y=monthly_data['Taggd Rev Forecast'], marker_color='#764ba2'))
+            fig1.add_trace(go.Bar(name='Actual', x=monthly_data['Month'], y=monthly_data[' Taggd Rev Actual'], marker_color='#f093fb'))
+            fig1.update_layout(barmode='group', height=400, hovermode='x unified', showlegend=True)
+            st.plotly_chart(fig1, use_container_width=True)
+        
+        with col2:
+            st.markdown("### 📊 CM%: Budget vs Forecast vs Actual")
+            fig2 = go.Figure()
+            fig2.add_trace(go.Scatter(name='Budget', x=monthly_data['Month'], y=monthly_data['CM%_Budget'], mode='lines+markers', line=dict(color='#667eea', width=3)))
+            fig2.add_trace(go.Scatter(name='Forecast', x=monthly_data['Month'], y=monthly_data['CM%_Forecast'], mode='lines+markers', line=dict(color='#764ba2', width=3)))
+            fig2.add_trace(go.Scatter(name='Actual', x=monthly_data['Month'], y=monthly_data['CM%_Actual'], mode='lines+markers', line=dict(color='#f093fb', width=3)))
+            fig2.update_layout(height=400, hovermode='x unified', yaxis_title='CM%', showlegend=True)
+            st.plotly_chart(fig2, use_container_width=True)
+        
+        # NEW: Top N Projects Section
+        st.markdown(f"## 🏆 Top {top_n} Projects by Revenue")
+        
+        top_projects_df = df_filtered.groupby('Project').agg({
+            'Taggd Rev Budget': 'sum',
+            'Taggd Rev Forecast': 'sum',
+            ' Taggd Rev Actual': 'sum',
+            'Taggd CM Actual': 'sum'
+        }).reset_index()
+        
+        top_projects_df['CM%'] = top_projects_df.apply(
+            lambda row: calculate_cm_percentage(row[' Taggd Rev Actual'], row['Taggd CM Actual']), 
+            axis=1
+        )
+        
+        top_projects_df = top_projects_df.nlargest(top_n, ' Taggd Rev Actual')
+        
+        fig_top_projects = go.Figure()
+        fig_top_projects.add_trace(go.Bar(
+            x=top_projects_df['Project'],
+            y=top_projects_df[' Taggd Rev Actual'],
+            name='Actual Revenue',
+            marker_color='#667eea',
+            text=top_projects_df[' Taggd Rev Actual'].apply(lambda x: format_currency(x)),
+            textposition='outside'
+        ))
+        fig_top_projects.update_layout(
+            height=400,
+            xaxis_title="Project",
+            yaxis_title="Revenue (₹L)",
+            hovermode='x unified'
+        )
+        st.plotly_chart(fig_top_projects, use_container_width=True)
+        
+        # Display top projects table
+        st.dataframe(
+            top_projects_df[['Project', ' Taggd Rev Actual', 'Taggd CM Actual', 'CM%']].rename(columns={
+                ' Taggd Rev Actual': 'Revenue Actual',
+                'Taggd CM Actual': 'CM Actual'
+            }),
+            use_container_width=True
+        )
+        
+        st.markdown("---")
+        
+        # NEW: KPI Calculator
+        st.markdown("## 🧮 KPI Calculator")
+        st.markdown("Calculate custom KPIs based on your inputs")
+        
+        calc_col1, calc_col2, calc_col3 = st.columns(3)
+        
+        with calc_col1:
+            calc_revenue = st.number_input("Revenue (₹L)", min_value=0.0, value=1000.0, step=100.0)
+            calc_cm = st.number_input("Contribution Margin (₹L)", min_value=0.0, value=500.0, step=50.0)
+            calc_headcount = st.number_input("Headcount", min_value=1, value=50, step=1)
+        
+        with calc_col2:
+            calc_unbilled = st.number_input("Unbilled (₹L)", min_value=0.0, value=100.0, step=10.0)
+            calc_pending = st.number_input("Pending Payment (₹L)", min_value=0.0, value=50.0, step=10.0)
+            calc_days = st.number_input("Days in Period", min_value=1, value=30, step=1)
+        
+        with calc_col3:
+            # Calculate metrics
+            calc_cm_pct = calculate_cm_percentage(calc_revenue, calc_cm)
+            calc_productivity = (calc_revenue / calc_headcount) if calc_headcount > 0 else 0
+            calc_unbilled_pct = (calc_unbilled / calc_revenue * 100) if calc_revenue > 0 else 0
+            calc_dso = (calc_pending / calc_revenue * calc_days) if calc_revenue > 0 else 0
+            
+            st.metric("CM%", f"{calc_cm_pct:.1f}%")
+            st.metric("Revenue Productivity", f"₹{calc_productivity:,.0f}")
+            st.metric("Unbilled %", f"{calc_unbilled_pct:.1f}%")
+            st.metric("DSO (days)", f"{calc_dso:.0f}")
+        
+        st.markdown("---")
+        
+        # NEW: Chatbot Section
+        st.markdown("## 💬 AI Assistant - Ask Questions About Your Data")
+        
+        chat_col1, chat_col2 = st.columns([2, 1])
+        
+        with chat_col1:
+            st.markdown("### 💭 Text Chat")
+            user_question = st.text_input("Ask a question about your financial data:", 
+                                         placeholder="e.g., What is the total revenue? or Show me top projects")
+            
+            if st.button("🚀 Ask"):
+                if user_question:
+                    answer = answer_question(user_question, df_filtered)
+                    st.session_state.chat_history.append({"question": user_question, "answer": answer})
+            
+            # Display chat history
+            if st.session_state.chat_history:
+                st.markdown("#### Chat History")
+                for i, chat in enumerate(reversed(st.session_state.chat_history[-5:])):  # Show last 5
+                    with st.expander(f"Q: {chat['question']}", expanded=(i==0)):
+                        st.write(f"**A:** {chat['answer']}")
+        
+        with chat_col2:
+            st.markdown("### 🎤 Voice Assistant")
+            st.info("🎙️ **Voice Q&A Feature**\n\nTo use voice-based Q&A:\n1. Click 'Start Recording'\n2. Speak your question\n3. Get instant answers\n\n*Note: Voice recognition requires browser microphone permissions*")
+            
+            if st.button("🎤 Start Voice Recording"):
+                st.warning("Voice recording feature requires Streamlit component integration. In production, use Web Speech API or third-party services like Google Cloud Speech-to-Text.")
+        
+        st.markdown("---")
+        
+        # Data Table
+        st.markdown("## 📋 Detailed Data Table")
+        
+        display_df = monthly_data[['Month', 'Taggd Rev Budget', 'Taggd Rev Forecast', ' Taggd Rev Actual', 
+                                   'CM%_Budget', 'CM%_Forecast', 'CM%_Actual', 
+                                   'Revenue Productivity Actual', 'Rev Target Productivity',
+                                   'Actual Headcount', 'Approved Headcount',
+                                   'Taggd Unbilled', 'Taggd Pending Payment', 'Taggd DSO Collection',
+                                   'Taggd Productivity Joiner', 'Taggd Source %']].copy()
+        
+        display_df.columns = ['Month', 'Rev Budget', 'Rev Forecast', 'Rev Actual', 
+                             'CM% Budget', 'CM% Forecast', 'CM% Actual',
+                             'Prod Actual', 'Prod Target',
+                             'HC Actual', 'HC Approved',
+                             'Unbilled', 'Pending', 'Collection',
+                             'Taggd Prod', 'Taggd Source %']
+        
+        st.dataframe(display_df, use_container_width=True, height=400)
+        
+        csv = display_df.to_csv(index=False).encode('utf-8')
+        st.download_button(
+            label="📥 Export to CSV",
+            data=csv,
+            file_name=f"taggd_financial_dashboard_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
+            mime="text/csv",
+        )
+        
+    except Exception as e:
+        st.error(f"Error processing data: {str(e)}")
+        import traceback
+        st.code(traceback.format_exc())
 
 if __name__ == "__main__":
     main()
