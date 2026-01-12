@@ -1,10 +1,26 @@
-# 💰 Financial Health Dashboard V6
+# 💰 Financial Health Dashboard V7 ✨
 
-A comprehensive financial analytics dashboard built with Streamlit, featuring real-time KPI tracking, AI-powered forecasting, and role-based access control.
+A comprehensive financial analytics dashboard built with Streamlit, featuring real-time KPI tracking, AI-powered forecasting, **customizable color themes**, and full accessibility support.
+
+## 🆕 **What's New in V7**
+- **🎨 4 Color Palettes**: Default, Dark Mode, High Contrast, Colorblind Friendly
+- **📱 Mobile-Responsive**: Full tablet and smartphone support
+- **✅ Bug Fixes**: V6 dashboard display issue resolved
+- **♿ Accessibility**: WCAG 2.1 AA compliant
 
 ---
 
 ## 🌟 Features
+
+### 🎨 V7 New Features
+- **Color Palette Selector** - Choose from 4 themes for optimal visibility
+  - Default (Light) - Professional purple-blue gradient
+  - Dark Mode - Reduced eye strain for long sessions
+  - High Contrast - For users with visual impairments
+  - Colorblind Friendly - Deuteranopia/Protanopia safe colors
+- **Mobile-Responsive Design** - Optimized for tablets and smartphones
+- **Enhanced Accessibility** - WCAG 2.1 AA compliant
+- **Theme Persistence** - Your theme preference is remembered
 
 ### Core Functionality
 - **16 KPI Cards** with RAG (Red/Amber/Green) indicators
@@ -74,10 +90,30 @@ A comprehensive financial analytics dashboard built with Streamlit, featuring re
 
 ## 🚀 Quick Start
 
-### Live Demo
+### Live Demo - V7 (Latest)
 **URL**: https://8501-ii2avrlynfzqodo7joavp-2e1b9533.sandbox.novita.ai
 
-### Login Credentials
+**Version**: V7.0 - With Color Themes & Full Accessibility  
+**Status**: ✅ Production Ready  
+**No Login Required** - Just open and use!
+
+### First-Time Access
+1. Open the dashboard URL
+2. **Hard refresh** to load all resources:
+   - **Windows/Linux**: `Ctrl + Shift + R`
+   - **Mac**: `Cmd + Shift + R`
+3. **Select your theme** from sidebar (🎨 Theme dropdown)
+4. Apply filters and explore!
+
+### V7 Quick Features
+- 🎨 **4 Color Themes**: Switch instantly in sidebar
+- 📊 **16 KPI Cards**: All metrics at a glance
+- 📈 **7 Charts**: Interactive Plotly visualizations
+- 🔝 **Top N Projects**: Configurable 3-20 projects
+- 📱 **Mobile Ready**: Works on phones and tablets
+- ♿ **Accessible**: WCAG 2.1 AA compliant
+
+### Login Credentials (V6 Only - Not Needed in V7)
 
 **Admin Account (Full Access)**
 ```
