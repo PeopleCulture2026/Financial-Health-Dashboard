@@ -10,47 +10,127 @@ import json
 from sklearn.linear_model import LinearRegression
 
 
-# 🎨 5 Professional Color Palettes
+# 🎨 10 Professional Color Palettes - Multi-color Themes
 COLOR_PALETTES = {
     'Corporate Blue': {
         'name': 'Corporate Blue 🏢',
         'bg': '#f5f7fa',
         'primary': '#2c3e50',
         'secondary': '#3498db',
+        'accent': '#e74c3c',
         'card_bg': 'linear-gradient(135deg, #3498db 0%, #2c3e50 100%)',
-        'text': '#2c3e50'
+        'text': '#2c3e50',
+        'success': '#27ae60',
+        'warning': '#f39c12',
+        'danger': '#e74c3c'
     },
     'Modern Purple': {
         'name': 'Modern Purple 💜',
         'bg': '#f8f9fa',
         'primary': '#667eea',
         'secondary': '#764ba2',
+        'accent': '#f093fb',
         'card_bg': 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        'text': '#212529'
+        'text': '#212529',
+        'success': '#28a745',
+        'warning': '#ffc107',
+        'danger': '#dc3545'
     },
     'Executive Dark': {
         'name': 'Executive Dark 🌙',
         'bg': '#1a202c',
         'primary': '#4299e1',
         'secondary': '#2d3748',
+        'accent': '#9f7aea',
         'card_bg': 'linear-gradient(135deg, #2d3748 0%, #1a202c 100%)',
-        'text': '#e2e8f0'
+        'text': '#e2e8f0',
+        'success': '#48bb78',
+        'warning': '#ed8936',
+        'danger': '#f56565'
     },
     'Nature Green': {
         'name': 'Nature Green 🌿',
         'bg': '#f0fdf4',
         'primary': '#059669',
         'secondary': '#10b981',
+        'accent': '#34d399',
         'card_bg': 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-        'text': '#064e3b'
+        'text': '#064e3b',
+        'success': '#22c55e',
+        'warning': '#f59e0b',
+        'danger': '#ef4444'
     },
     'High Contrast': {
         'name': 'High Contrast ⚡',
         'bg': '#ffffff',
         'primary': '#000000',
         'secondary': '#333333',
+        'accent': '#666666',
         'card_bg': 'linear-gradient(135deg, #000000 0%, #333333 100%)',
-        'text': '#000000'
+        'text': '#000000',
+        'success': '#006400',
+        'warning': '#ff8c00',
+        'danger': '#8b0000'
+    },
+    'Ocean Teal': {
+        'name': 'Ocean Teal 🌊',
+        'bg': '#e0f7fa',
+        'primary': '#006064',
+        'secondary': '#00838f',
+        'accent': '#26c6da',
+        'card_bg': 'linear-gradient(135deg, #00acc1 0%, #006064 100%)',
+        'text': '#004d40',
+        'success': '#00897b',
+        'warning': '#ffa726',
+        'danger': '#ef5350'
+    },
+    'Sunset Orange': {
+        'name': 'Sunset Orange 🌅',
+        'bg': '#fff3e0',
+        'primary': '#e65100',
+        'secondary': '#ff6f00',
+        'accent': '#ffb74d',
+        'card_bg': 'linear-gradient(135deg, #ff6f00 0%, #e65100 100%)',
+        'text': '#bf360c',
+        'success': '#66bb6a',
+        'warning': '#ffa726',
+        'danger': '#ef5350'
+    },
+    'Royal Purple': {
+        'name': 'Royal Purple 👑',
+        'bg': '#f3e5f5',
+        'primary': '#4a148c',
+        'secondary': '#6a1b9a',
+        'accent': '#ab47bc',
+        'card_bg': 'linear-gradient(135deg, #8e24aa 0%, #4a148c 100%)',
+        'text': '#311b92',
+        'success': '#66bb6a',
+        'warning': '#ffb74d',
+        'danger': '#ef5350'
+    },
+    'Crimson Red': {
+        'name': 'Crimson Red 🔴',
+        'bg': '#ffebee',
+        'primary': '#b71c1c',
+        'secondary': '#c62828',
+        'accent': '#ef5350',
+        'card_bg': 'linear-gradient(135deg, #e53935 0%, #b71c1c 100%)',
+        'text': '#880e4f',
+        'success': '#66bb6a',
+        'warning': '#ffb74d',
+        'danger': '#d32f2f'
+    },
+    'Cool Gray': {
+        'name': 'Cool Gray 🌫️',
+        'bg': '#f5f5f5',
+        'primary': '#424242',
+        'secondary': '#616161',
+        'accent': '#9e9e9e',
+        'card_bg': 'linear-gradient(135deg, #757575 0%, #424242 100%)',
+        'text': '#212121',
+        'success': '#66bb6a',
+        'warning': '#ffb74d',
+        'danger': '#ef5350'
     }
 }
 
@@ -81,23 +161,302 @@ if selected_theme != st.session_state.color_theme:
 
 theme = COLOR_PALETTES[st.session_state.color_theme]
 
-# Apply Theme CSS
+# Apply Theme CSS with Enhanced Mobile/Tablet Support
 st.markdown(f"""
 <style>
+    /* Base Theme Colors */
     .main {{ 
         background-color: {theme['bg']}; 
     }}
     .stApp {{ 
         color: {theme['text']}; 
     }}
+    
+    /* Metric Value Colors */
     div[data-testid="stMetricValue"] {{
         color: {theme['primary']};
+        font-weight: 600;
     }}
+    
+    /* KPI Cards */
     .metric-card {{
         background: {theme['card_bg']};
         padding: 20px;
         border-radius: 10px;
         color: white;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        margin-bottom: 15px;
+        transition: transform 0.2s ease;
+    }}
+    
+    .metric-card:hover {{
+        transform: translateY(-5px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }}
+    
+    /* Headers */
+    h1, h2, h3 {{
+        color: {theme['text']};
+    }}
+    
+    /* Sidebar Styling */
+    [data-testid="stSidebar"] {{
+        background-color: {theme['bg']};
+    }}
+    
+    /* Button Styling */
+    .stButton>button {{
+        background-color: {theme['primary']};
+        color: white;
+        border: none;
+        border-radius: 5px;
+        padding: 10px 20px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }}
+    
+    .stButton>button:hover {{
+        background-color: {theme['secondary']};
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }}
+    
+    /* Chart Containers */
+    .js-plotly-plot {{
+        border-radius: 10px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }}
+    
+    /* ========================================
+       MOBILE RESPONSIVE (Phones < 768px)
+       ======================================== */
+    @media (max-width: 768px) {{
+        /* Reduce padding */
+        .main {{
+            padding: 10px !important;
+        }}
+        
+        .metric-card {{
+            padding: 12px;
+            margin-bottom: 10px;
+        }}
+        
+        /* Smaller headings */
+        h1 {{
+            font-size: 1.5rem !important;
+            line-height: 1.2;
+        }}
+        
+        h2 {{
+            font-size: 1.3rem !important;
+            line-height: 1.3;
+        }}
+        
+        h3 {{
+            font-size: 1.1rem !important;
+            line-height: 1.3;
+        }}
+        
+        /* Metric values */
+        div[data-testid="stMetricValue"] {{
+            font-size: 1.2rem !important;
+        }}
+        
+        div[data-testid="stMetricLabel"] {{
+            font-size: 0.9rem !important;
+        }}
+        
+        /* Buttons */
+        .stButton>button {{
+            width: 100%;
+            padding: 12px 15px;
+            font-size: 1rem;
+        }}
+        
+        /* Sidebar */
+        [data-testid="stSidebar"] {{
+            width: 280px !important;
+        }}
+        
+        /* Columns - Stack on mobile */
+        .row-widget.stHorizontal {{
+            flex-direction: column !important;
+        }}
+        
+        /* Charts - Full width on mobile */
+        .js-plotly-plot {{
+            width: 100% !important;
+            height: auto !important;
+        }}
+        
+        /* Tables */
+        .dataframe {{
+            font-size: 0.85rem;
+            overflow-x: auto;
+        }}
+        
+        /* Hide sidebar by default on mobile */
+        [data-testid="stSidebar"][aria-expanded="false"] {{
+            margin-left: -280px;
+        }}
+    }}
+    
+    /* ========================================
+       TABLET RESPONSIVE (768px - 1024px)
+       ======================================== */
+    @media (min-width: 769px) and (max-width: 1024px) {{
+        /* Adjust padding for tablets */
+        .main {{
+            padding: 15px !important;
+        }}
+        
+        .metric-card {{
+            padding: 15px;
+        }}
+        
+        /* Medium headings */
+        h1 {{
+            font-size: 1.8rem !important;
+        }}
+        
+        h2 {{
+            font-size: 1.5rem !important;
+        }}
+        
+        h3 {{
+            font-size: 1.2rem !important;
+        }}
+        
+        /* Metric values */
+        div[data-testid="stMetricValue"] {{
+            font-size: 1.5rem !important;
+        }}
+        
+        /* Sidebar */
+        [data-testid="stSidebar"] {{
+            width: 300px !important;
+        }}
+        
+        /* 2-column layout on tablets */
+        .row-widget.stHorizontal > div {{
+            flex: 0 0 48%;
+            margin: 1%;
+        }}
+    }}
+    
+    /* ========================================
+       LANDSCAPE MODE (Mobile landscape)
+       ======================================== */
+    @media (max-width: 900px) and (orientation: landscape) {{
+        .metric-card {{
+            padding: 10px;
+        }}
+        
+        h1 {{
+            font-size: 1.3rem !important;
+        }}
+        
+        h2 {{
+            font-size: 1.1rem !important;
+        }}
+        
+        /* Compact sidebar in landscape */
+        [data-testid="stSidebar"] {{
+            width: 250px !important;
+        }}
+    }}
+    
+    /* ========================================
+       TOUCH DEVICE OPTIMIZATIONS
+       ======================================== */
+    @media (hover: none) and (pointer: coarse) {{
+        /* Larger touch targets */
+        .stButton>button {{
+            min-height: 44px;
+            min-width: 44px;
+            padding: 12px 20px;
+        }}
+        
+        /* Larger form inputs */
+        .stSelectbox, .stMultiSelect, .stTextInput, .stNumberInput {{
+            min-height: 44px;
+        }}
+        
+        /* Better spacing for touch */
+        .element-container {{
+            margin-bottom: 15px;
+        }}
+        
+        /* Remove hover effects on touch devices */
+        .metric-card:hover {{
+            transform: none;
+        }}
+        
+        .stButton>button:hover {{
+            transform: none;
+        }}
+    }}
+    
+    /* ========================================
+       PRINT STYLES
+       ======================================== */
+    @media print {{
+        [data-testid="stSidebar"] {{
+            display: none !important;
+        }}
+        
+        .metric-card {{
+            page-break-inside: avoid;
+        }}
+        
+        .js-plotly-plot {{
+            page-break-inside: avoid;
+        }}
+    }}
+    
+    /* ========================================
+       ACCESSIBILITY ENHANCEMENTS
+       ======================================== */
+    
+    /* Focus visible for keyboard navigation */
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible {{
+        outline: 3px solid {theme['accent']};
+        outline-offset: 2px;
+    }}
+    
+    /* Skip to main content link */
+    .skip-link {{
+        position: absolute;
+        top: -40px;
+        left: 0;
+        background: {theme['primary']};
+        color: white;
+        padding: 8px;
+        z-index: 100;
+    }}
+    
+    .skip-link:focus {{
+        top: 0;
+    }}
+    
+    /* ========================================
+       LOADING STATES
+       ======================================== */
+    .stSpinner > div {{
+        border-color: {theme['primary']};
+    }}
+    
+    /* ========================================
+       SMOOTH TRANSITIONS
+       ======================================== */
+    * {{
+        transition: background-color 0.3s ease, color 0.3s ease;
+    }}
+</style>
+""", unsafe_allow_html=True)
     }}
     h1, h2, h3 {{
         color: {theme['text']};
@@ -385,6 +744,21 @@ def main():
     # Header
     st.markdown(f"# 💼 Taggd Financial Dashboard Pro")
     st.markdown(f"### {get_greeting()} Advanced Financial Analytics & Insights")
+    
+    # Mobile/Tablet Friendly Banner
+    st.markdown(f"""
+    <div style="background: {theme['card_bg']}; padding: 15px; border-radius: 10px; margin-bottom: 20px; color: white;">
+        <p style="margin: 0; font-size: 0.9rem;">
+            <strong>📱 Mobile & Tablet Optimized</strong> | 
+            🎨 <strong>{st.session_state.color_theme}</strong> Theme Active | 
+            📊 <strong>10 Color Palettes Available</strong>
+        </p>
+        <p style="margin: 5px 0 0 0; font-size: 0.85rem; opacity: 0.9;">
+            💡 Tip: Swipe left to access filters • Pinch to zoom charts • Rotate for landscape view
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+    
     st.markdown("---")
     
     # Sidebar
