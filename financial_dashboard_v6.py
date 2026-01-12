@@ -395,6 +395,13 @@ def calculate_cm_percentage(revenue, cm):
         return 0
     return (cm / revenue) * 100
 
+def calculate_forecast_accuracy(forecast, actual):
+    """Calculate forecast accuracy percentage"""
+    if pd.isna(forecast) or pd.isna(actual) or forecast == 0:
+        return 0
+    accuracy = 100 - abs((forecast - actual) / forecast * 100)
+    return max(0, accuracy)  # Ensure non-negative
+
 def forecast_future_values(historical_values, periods_ahead=12):
     if len(historical_values) < 3:
         return [historical_values[-1]] * periods_ahead if len(historical_values) > 0 else [0] * periods_ahead
