@@ -457,18 +457,6 @@ st.markdown(f"""
     }}
 </style>
 """, unsafe_allow_html=True)
-    }}
-    h1, h2, h3 {{
-        color: {theme['text']};
-    }}
-    
-    /* Mobile Responsive */
-    @media (max-width: 768px) {{
-        .metric-card {{ padding: 15px; }}
-        h1 {{ font-size: 1.5rem !important; }}
-    }}
-</style>
-""", unsafe_allow_html=True)
 
 st.sidebar.markdown("---")
 
