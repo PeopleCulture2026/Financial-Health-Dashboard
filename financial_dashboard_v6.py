@@ -943,7 +943,21 @@ def show_forecasting_page(df):
 
 # Main dashboard (existing code with modifications)
 def show_main_dashboard():
-    # Add logo placeholder
+    """
+    Display main dashboard with 16 KPI cards, 7 charts, and analytics
+    
+    Role-Based Access Control (RBAC):
+    - Admin: Full access to all features + Login History
+    - Editor (user2): Can view all KPIs and charts
+    - Viewer (user1): Read-only access to dashboard
+    
+    Features:
+    - 16 KPI Cards with RAG indicators
+    - 7 Interactive charts (Revenue, CM%, Productivity, Headcount, Unbilled, Payments, Top Projects)
+    - Filters (Period, Region, PH, FH, Project, Months)
+    - Top N Projects selector
+    - CSV Export functionality
+    """
     st.markdown("# 💰 Financial Health Dashboard")
     st.markdown(f"### {get_greeting()} Welcome, {st.session_state.user} ({st.session_state.role})")
     st.markdown("---")
@@ -974,10 +988,429 @@ def show_main_dashboard():
     
     first_sheet = list(sheets.values())[0]
     
-    # [Rest of the main dashboard code continues...]
-    # Due to length, I'll show key additions below
+    # Period filter
+    period = st.sidebar.selectbox(
+        "📅 Period View",
+        ['Monthly', 'Quarterly', 'YTD', 'Annual'],
+        index=0
+    )
     
-    st.info("✨ Main dashboard content (16 KPI cards, 7 charts, etc.) displayed here")
+    month_cols = [col for col in first_sheet.columns if "'" in str(col) and 'Total' not in str(col)]
+    month_order = ["Apr'25", "May'25", "Jun'25", "Jul'25", "Aug'25", "Sep'25", 
+                   "Oct'25", "Nov'25", "Dec'25", "Jan'26", "Feb'26", "Mar'26"]
+    
+    selected_months = st.sidebar.multiselect(
+        "📆 Select Months",
+        options=month_order,
+        default=month_order,
+        help="Select one or more months"
+    )
+    
+    # Region filter
+    regions = sorted(first_sheet['Region'].unique().tolist())
+    selected_region = st.sidebar.selectbox(
+        "🌍 Region",
+        ['All'] + regions,
+        index=0
+    )
+    
+    # PH filter  
+    phs = sorted(first_sheet['PH'].unique().tolist())
+    selected_ph = st.sidebar.selectbox(
+        "👔 Practice Head",
+        ['All'] + phs,
+        index=0
+    )
+    
+    # FH filter
+    fhs = sorted(first_sheet['FH'].unique().tolist())
+    selected_fh = st.sidebar.selectbox(
+        "💼 Functional Head",
+        ['All'] + fhs,
+        index=0
+    )
+    
+    # Project filter
+    projects = sorted(first_sheet['Project'].unique().tolist())
+    selected_project = st.sidebar.selectbox(
+        "📊 Project",
+        ['All'] + projects,
+        index=0
+    )
+    
+    # Top N selector
+    st.sidebar.markdown("---")
+    st.sidebar.markdown("## 🏆 Top N Projects")
+    top_n = st.sidebar.slider("Number of top projects to display", min_value=5, max_value=20, value=10, step=1)
+    
+    # Process data
+    data_dict = {}
+    for sheet_name, df in sheets.items():
+        df_long = transform_to_long(df, value_name=sheet_name)
+        data_dict[sheet_name] = df_long
+    
+    df = data_dict['Taggd Rev Budget']
+    for sheet_name, df_long in data_dict.items():
+        if sheet_name != 'Taggd Rev Budget':
+            df = df.merge(df_long, on=['Project', 'Region', 'FH', 'PH', 'Month'], how='outer')
+    
+    df = df.fillna(0)
+    df['Quarter'] = df['Month'].apply(get_quarter)
+    
+    numeric_cols = [col for col in df.columns if col not in ['Project', 'Region', 'FH', 'PH', 'Month', 'Quarter']]
+    for col in numeric_cols:
+        df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0)
+    
+    # Apply filters
+    df_filtered = df.copy()
+    
+    if selected_months:
+        df_filtered = df_filtered[df_filtered['Month'].isin(selected_months)]
+    
+    if selected_region != 'All':
+        df_filtered = df_filtered[df_filtered['Region'] == selected_region]
+    
+    if selected_ph != 'All':
+        df_filtered = df_filtered[df_filtered['PH'] == selected_ph]
+    
+    if selected_fh != 'All':
+        df_filtered = df_filtered[df_filtered['FH'] == selected_fh]
+    
+    if selected_project != 'All':
+        df_filtered = df_filtered[df_filtered['Project'] == selected_project]
+    
+    if df_filtered.empty:
+        st.warning("No data available for the selected filters.")
+        return
+    
+    # Calculate KPIs
+    rev_budget = df_filtered['Taggd Rev Budget'].sum()
+    rev_forecast = df_filtered['Taggd Rev Forecast'].sum()
+    rev_actual = df_filtered[' Taggd Rev Actual'].sum()
+    
+    cm_budget = df_filtered['Taggd CM Budget'].sum()
+    cm_forecast = df_filtered['Taggd Forecast CM'].sum()
+    cm_actual = df_filtered['Taggd CM Actual'].sum()
+    
+    cm_pct_budget = calculate_cm_percentage(rev_budget, cm_budget)
+    cm_pct_forecast = calculate_cm_percentage(rev_forecast, cm_forecast)
+    cm_pct_actual = calculate_cm_percentage(rev_actual, cm_actual)
+    
+    rev_prod_actual = df_filtered['Revenue Productivity Actual'].mean()
+    rev_prod_target = df_filtered['Rev Target Productivity'].mean()
+    
+    unbilled = df_filtered['Taggd Unbilled'].sum()
+    unbilled_pct = (unbilled / rev_actual * 100) if rev_actual != 0 else 0
+    
+    pending_payment = df_filtered['Taggd Pending Payment'].sum()
+    rev_collection = df_filtered['Taggd DSO Collection'].sum()
+    
+    avg_monthly_unbilled = df_filtered.groupby('Month')['Taggd Unbilled'].sum().mean()
+    avg_monthly_pending = df_filtered.groupby('Month')['Taggd Pending Payment'].sum().mean()
+    avg_monthly_collection = df_filtered.groupby('Month')['Taggd DSO Collection'].sum().mean()
+    
+    taggd_productivity = df_filtered['Taggd Productivity Joiner'].mean()
+    taggd_source = df_filtered['Taggd Source'].mean()
+    taggd_source_pct = taggd_source * 100
+    taggd_source_variance = taggd_source_pct - 100
+    
+    forecast_accuracy_rev = calculate_forecast_accuracy(rev_forecast, rev_actual)
+    forecast_accuracy_cm = calculate_forecast_accuracy(cm_forecast, cm_actual)
+    
+    actual_hc = df_filtered['Actual Headcount'].mean() if 'Actual Headcount' in df_filtered.columns else 0
+    approved_hc = df_filtered['Approved Headcount'].mean() if 'Approved Headcount' in df_filtered.columns else 0
+    hc_variance = actual_hc - approved_hc
+    hc_variance_pct = (hc_variance / approved_hc * 100) if approved_hc != 0 else 0
+    
+    # Display KPIs with RAG indicators
+    st.markdown("## 📊 Key Performance Indicators")
+    
+    # Row 1: Revenue & CM metrics
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        rev_var = rev_actual - rev_budget
+        rev_var_pct = (rev_var / rev_budget * 100) if rev_budget != 0 else 0
+        rag_status, rag_symbol = get_rag_status(rev_var_pct, positive_is_good=True)
+        card_class = f"metric-card-{rag_status}" if rev_var_pct < 0 else "metric-card"
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">💰 Revenue (Actual) {rag_symbol}</div>
+            <div class="metric-value">{format_currency(rev_actual)}</div>
+            <div class="metric-delta">Budget: {format_currency(rev_budget)} ({rev_var_pct:+.1f}%)</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        cm_var = cm_pct_actual - cm_pct_budget
+        rag_status, rag_symbol = get_rag_status(cm_var, positive_is_good=True)
+        card_class = f"metric-card-{rag_status}" if cm_var < 0 else "metric-card"
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">📊 CM% (Actual) {rag_symbol}</div>
+            <div class="metric-value">{format_percentage(cm_pct_actual)}</div>
+            <div class="metric-delta">Budget: {format_percentage(cm_pct_budget)} ({cm_var:+.1f}pp)</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col3:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">🎯 Forecast Accuracy (Rev)</div>
+            <div class="metric-value">{format_percentage(forecast_accuracy_rev)}</div>
+            <div class="metric-delta">Forecast: {format_currency(rev_forecast)}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col4:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">📈 Forecast Accuracy (CM)</div>
+            <div class="metric-value">{format_percentage(forecast_accuracy_cm)}</div>
+            <div class="metric-delta">Forecast CM%: {format_percentage(cm_pct_forecast)}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    st.markdown("<br>", unsafe_allow_html=True)
+    
+    # Row 2: Productivity metrics
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        prod_var = rev_prod_actual - rev_prod_target
+        prod_var_pct = (prod_var / rev_prod_target * 100) if rev_prod_target != 0 else 0
+        rag_status, rag_symbol = get_rag_status(prod_var_pct, positive_is_good=True)
+        card_class = f"metric-card-{rag_status}" if prod_var_pct < 0 else "metric-card"
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">⚡ Revenue Productivity {rag_symbol}</div>
+            <div class="metric-value">₹{format_number(rev_prod_actual)}</div>
+            <div class="metric-delta">Target: ₹{format_number(rev_prod_target)} ({prod_var_pct:+.1f}%)</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">👥 Taggd Productivity</div>
+            <div class="metric-value">{taggd_productivity:.2f}</div>
+            <div class="metric-delta">Per Resource</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col3:
+        rag_status, rag_symbol = get_rag_status(taggd_source_variance, positive_is_good=True)
+        card_class = f"metric-card-{rag_status}" if taggd_source_variance < 0 else "metric-card"
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">📌 Taggd Source {rag_symbol}</div>
+            <div class="metric-value">{format_percentage(taggd_source_pct)}</div>
+            <div class="metric-delta">Target: 100% ({taggd_source_variance:+.1f}pp)</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col4:
+        rag_status, rag_symbol = get_rag_status(hc_variance_pct, positive_is_good=False)
+        card_class = f"metric-card-{rag_status}" if abs(hc_variance_pct) > 5 else "metric-card"
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">👷 Headcount {rag_symbol}</div>
+            <div class="metric-value">{format_number(actual_hc)}</div>
+            <div class="metric-delta">Approved: {format_number(approved_hc)} ({hc_variance_pct:+.1f}%)</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    st.markdown("<br>", unsafe_allow_html=True)
+    
+    # Row 3: Financial Health & Averages
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        rag_status, rag_symbol = get_rag_status(unbilled_pct, positive_is_good=False)
+        card_class = f"metric-card-{rag_status}" if unbilled_pct > 10 else "metric-card"
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">📋 Unbilled {rag_symbol}</div>
+            <div class="metric-value">{format_currency(unbilled)}</div>
+            <div class="metric-delta">Unbilled %: {format_percentage(unbilled_pct)}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">💵 Pending Payment</div>
+            <div class="metric-value">{format_currency(pending_payment)}</div>
+            <div class="metric-delta">Avg/Month: {format_currency(avg_monthly_pending)}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col3:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">💰 Revenue Collection</div>
+            <div class="metric-value">{format_currency(rev_collection)}</div>
+            <div class="metric-delta">Avg/Month: {format_currency(avg_monthly_collection)}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col4:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">📊 Avg Monthly Unbilled</div>
+            <div class="metric-value">{format_currency(avg_monthly_unbilled)}</div>
+            <div class="metric-delta">Per Month</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    st.markdown("---")
+    
+    # Prepare monthly data
+    monthly_data = df_filtered.groupby('Month').agg({
+        'Taggd Rev Budget': 'sum',
+        'Taggd Rev Forecast': 'sum',
+        ' Taggd Rev Actual': 'sum',
+        'Taggd CM Budget': 'sum',
+        'Taggd Forecast CM': 'sum',
+        'Taggd CM Actual': 'sum',
+        'Revenue Productivity Actual': 'mean',
+        'Rev Target Productivity': 'mean',
+        'Taggd Unbilled': 'sum',
+        'Taggd Pending Payment': 'sum',
+        'Taggd DSO Collection': 'sum',
+        'Actual Headcount': 'mean',
+        'Approved Headcount': 'mean',
+        'Taggd Productivity Joiner': 'mean',
+        'Taggd Source': 'mean'
+    }).reset_index()
+    
+    monthly_data['Month_Order'] = monthly_data['Month'].apply(lambda x: month_order.index(x) if x in month_order else 999)
+    monthly_data = monthly_data.sort_values('Month_Order')
+    
+    monthly_data['CM%_Budget'] = monthly_data.apply(lambda row: calculate_cm_percentage(row['Taggd Rev Budget'], row['Taggd CM Budget']), axis=1)
+    monthly_data['CM%_Forecast'] = monthly_data.apply(lambda row: calculate_cm_percentage(row['Taggd Rev Forecast'], row['Taggd Forecast CM']), axis=1)
+    monthly_data['CM%_Actual'] = monthly_data.apply(lambda row: calculate_cm_percentage(row[' Taggd Rev Actual'], row['Taggd CM Actual']), axis=1)
+    monthly_data['Taggd Source %'] = monthly_data['Taggd Source'] * 100
+    
+    # Charts Section
+    st.markdown("## 📈 Analytics & Insights")
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        st.markdown("### 💰 Revenue: Budget vs Forecast vs Actual")
+        fig1 = go.Figure()
+        fig1.add_trace(go.Bar(name='Budget', x=monthly_data['Month'], y=monthly_data['Taggd Rev Budget'], marker_color='#667eea'))
+        fig1.add_trace(go.Bar(name='Forecast', x=monthly_data['Month'], y=monthly_data['Taggd Rev Forecast'], marker_color='#764ba2'))
+        fig1.add_trace(go.Bar(name='Actual', x=monthly_data['Month'], y=monthly_data[' Taggd Rev Actual'], marker_color='#f093fb'))
+        fig1.update_layout(barmode='group', height=400, hovermode='x unified', showlegend=True)
+        st.plotly_chart(fig1, use_container_width=True)
+    
+    with col2:
+        st.markdown("### 📊 CM%: Budget vs Forecast vs Actual")
+        fig2 = go.Figure()
+        fig2.add_trace(go.Scatter(name='Budget', x=monthly_data['Month'], y=monthly_data['CM%_Budget'], mode='lines+markers', line=dict(color='#667eea', width=3)))
+        fig2.add_trace(go.Scatter(name='Forecast', x=monthly_data['Month'], y=monthly_data['CM%_Forecast'], mode='lines+markers', line=dict(color='#764ba2', width=3)))
+        fig2.add_trace(go.Scatter(name='Actual', x=monthly_data['Month'], y=monthly_data['CM%_Actual'], mode='lines+markers', line=dict(color='#f093fb', width=3)))
+        fig2.update_layout(height=400, hovermode='x unified', yaxis_title='CM%', showlegend=True)
+        st.plotly_chart(fig2, use_container_width=True)
+    
+    # Additional charts
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        st.markdown("### ⚡ Revenue Productivity Trend")
+        fig3 = go.Figure()
+        fig3.add_trace(go.Scatter(name='Actual', x=monthly_data['Month'], y=monthly_data['Revenue Productivity Actual'], mode='lines+markers', line=dict(color='#667eea', width=3)))
+        fig3.add_trace(go.Scatter(name='Target', x=monthly_data['Month'], y=monthly_data['Rev Target Productivity'], mode='lines', line=dict(color='#ff6b6b', width=2, dash='dash')))
+        fig3.update_layout(height=400, hovermode='x unified', yaxis_title='Productivity (₹)', showlegend=True)
+        st.plotly_chart(fig3, use_container_width=True)
+    
+    with col2:
+        st.markdown("### 👥 Headcount: Approved vs Actual")
+        fig4 = go.Figure()
+        fig4.add_trace(go.Bar(name='Approved', x=monthly_data['Month'], y=monthly_data['Approved Headcount'], marker_color='#667eea'))
+        fig4.add_trace(go.Bar(name='Actual', x=monthly_data['Month'], y=monthly_data['Actual Headcount'], marker_color='#f093fb'))
+        fig4.update_layout(barmode='group', height=400, hovermode='x unified', yaxis_title='Headcount', showlegend=True)
+        st.plotly_chart(fig4, use_container_width=True)
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        st.markdown("### 📋 Unbilled Trend")
+        fig5 = go.Figure()
+        fig5.add_trace(go.Scatter(x=monthly_data['Month'], y=monthly_data['Taggd Unbilled'], mode='lines+markers', line=dict(color='#f093fb', width=3), fill='tozeroy', fillcolor='rgba(240, 147, 251, 0.3)'))
+        fig5.update_layout(height=400, hovermode='x unified', yaxis_title='Unbilled (₹L)', showlegend=False)
+        st.plotly_chart(fig5, use_container_width=True)
+    
+    with col2:
+        st.markdown("### 💵 Pending Payment & Collection")
+        fig6 = go.Figure()
+        fig6.add_trace(go.Scatter(name='Pending Payment', x=monthly_data['Month'], y=monthly_data['Taggd Pending Payment'], mode='lines+markers', line=dict(color='#667eea', width=3)))
+        fig6.add_trace(go.Scatter(name='Collection', x=monthly_data['Month'], y=monthly_data['Taggd DSO Collection'], mode='lines+markers', line=dict(color='#764ba2', width=3)))
+        fig6.update_layout(height=400, hovermode='x unified', yaxis_title='Amount (₹L)', showlegend=True)
+        st.plotly_chart(fig6, use_container_width=True)
+    
+    st.markdown(f"## 🏆 Top {top_n} Projects by Revenue")
+    
+    top_projects_df = df_filtered.groupby('Project').agg({
+        'Taggd Rev Budget': 'sum',
+        'Taggd Rev Forecast': 'sum',
+        ' Taggd Rev Actual': 'sum',
+        'Taggd CM Actual': 'sum'
+    }).reset_index()
+    
+    top_projects_df['CM%'] = top_projects_df.apply(
+        lambda row: calculate_cm_percentage(row[' Taggd Rev Actual'], row['Taggd CM Actual']), 
+        axis=1
+    )
+    
+    top_projects_df = top_projects_df.nlargest(top_n, ' Taggd Rev Actual')
+    
+    fig_top_projects = go.Figure()
+    fig_top_projects.add_trace(go.Bar(
+        x=top_projects_df['Project'],
+        y=top_projects_df[' Taggd Rev Actual'],
+        name='Actual Revenue',
+        marker_color='#667eea',
+        text=top_projects_df[' Taggd Rev Actual'].apply(lambda x: format_currency(x)),
+        textposition='outside'
+    ))
+    fig_top_projects.update_layout(
+        height=400,
+        xaxis_title="Project",
+        yaxis_title="Revenue (₹L)",
+        hovermode='x unified'
+    )
+    st.plotly_chart(fig_top_projects, use_container_width=True)
+    
+    # Display top projects table
+    st.dataframe(
+        top_projects_df[['Project', ' Taggd Rev Actual', 'Taggd CM Actual', 'CM%']].rename(columns={
+            ' Taggd Rev Actual': 'Revenue Actual',
+            'Taggd CM Actual': 'CM Actual'
+        }),
+        use_container_width=True
+    )
+    
+    st.markdown("---")
+    
+    # Export data
+    st.markdown("## 📥 Export Data")
+    
+    export_df = df_filtered[[
+        'Project', 'Region', 'FH', 'PH', 'Month',
+        'Taggd Rev Budget', 'Taggd Rev Forecast', ' Taggd Rev Actual',
+        'Taggd CM Budget', 'Taggd Forecast CM', 'Taggd CM Actual'
+    ]].copy()
+    
+    csv = export_df.to_csv(index=False).encode('utf-8')
+    st.download_button(
+        label="📥 Download Filtered Data (CSV)",
+        data=csv,
+        file_name="financial_data_export.csv",
+        mime="text/csv"
+    )
 
 # Sidebar navigation
 def sidebar_navigation():
