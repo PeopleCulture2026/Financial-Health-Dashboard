@@ -395,6 +395,24 @@ def calculate_cm_percentage(revenue, cm):
         return 0
     return (cm / revenue) * 100
 
+def safe_column_sum(df, column_name, default=0):
+    """Safely get sum of column, return default if column doesn't exist"""
+    try:
+        if column_name in df.columns:
+            return df[column_name].sum()
+        return default
+    except:
+        return default
+
+def safe_column_mean(df, column_name, default=0):
+    """Safely get mean of column, return default if column doesn't exist"""
+    try:
+        if column_name in df.columns:
+            return df[column_name].mean()
+        return default
+    except:
+        return default
+
 def calculate_forecast_accuracy(forecast, actual):
     """Calculate forecast accuracy percentage"""
     if pd.isna(forecast) or pd.isna(actual) or forecast == 0:
@@ -1090,42 +1108,43 @@ def show_main_dashboard():
         st.warning("No data available for the selected filters.")
         return
     
-    # Calculate KPIs
-    rev_budget = df_filtered['Taggd Rev Budget'].sum()
-    rev_forecast = df_filtered['Taggd Rev Forecast'].sum()
-    rev_actual = df_filtered[' Taggd Rev Actual'].sum()
+    # Calculate KPIs with safe column access
+    rev_budget = safe_column_sum(df_filtered, 'Taggd Rev Budget')
+    rev_forecast = safe_column_sum(df_filtered, 'Taggd Rev Forecast')
+    rev_actual = safe_column_sum(df_filtered, ' Taggd Rev Actual')
     
-    cm_budget = df_filtered['Taggd CM Budget'].sum()
-    cm_forecast = df_filtered['Taggd Forecast CM'].sum()
-    cm_actual = df_filtered['Taggd CM Actual'].sum()
+    cm_budget = safe_column_sum(df_filtered, 'Taggd CM Budget')
+    cm_forecast = safe_column_sum(df_filtered, 'Taggd Forecast CM')
+    cm_actual = safe_column_sum(df_filtered, 'Taggd CM Actual')
     
     cm_pct_budget = calculate_cm_percentage(rev_budget, cm_budget)
     cm_pct_forecast = calculate_cm_percentage(rev_forecast, cm_forecast)
     cm_pct_actual = calculate_cm_percentage(rev_actual, cm_actual)
     
-    rev_prod_actual = df_filtered['Revenue Productivity Actual'].mean()
-    rev_prod_target = df_filtered['Rev Target Productivity'].mean()
+    rev_prod_actual = safe_column_mean(df_filtered, 'Revenue Productivity Actual')
+    rev_prod_target = safe_column_mean(df_filtered, 'Rev Target Productivity')
     
-    unbilled = df_filtered['Taggd Unbilled'].sum()
+    unbilled = safe_column_sum(df_filtered, 'Taggd Unbilled')
     unbilled_pct = (unbilled / rev_actual * 100) if rev_actual != 0 else 0
     
-    pending_payment = df_filtered['Taggd Pending Payment'].sum()
-    rev_collection = df_filtered['Taggd DSO Collection'].sum()
+    pending_payment = safe_column_sum(df_filtered, 'Taggd Pending Payment')
+    rev_collection = safe_column_sum(df_filtered, 'Taggd DSO Collection')
     
-    avg_monthly_unbilled = df_filtered.groupby('Month')['Taggd Unbilled'].sum().mean()
-    avg_monthly_pending = df_filtered.groupby('Month')['Taggd Pending Payment'].sum().mean()
-    avg_monthly_collection = df_filtered.groupby('Month')['Taggd DSO Collection'].sum().mean()
+    # Safe monthly averages
+    avg_monthly_unbilled = df_filtered.groupby('Month')['Taggd Unbilled'].sum().mean() if 'Taggd Unbilled' in df_filtered.columns else 0
+    avg_monthly_pending = df_filtered.groupby('Month')['Taggd Pending Payment'].sum().mean() if 'Taggd Pending Payment' in df_filtered.columns else 0
+    avg_monthly_collection = df_filtered.groupby('Month')['Taggd DSO Collection'].sum().mean() if 'Taggd DSO Collection' in df_filtered.columns else 0
     
-    taggd_productivity = df_filtered['Taggd Productivity Joiner'].mean()
-    taggd_source = df_filtered['Taggd Source'].mean()
+    taggd_productivity = safe_column_mean(df_filtered, 'Taggd Productivity Joiner')
+    taggd_source = safe_column_mean(df_filtered, 'Taggd Source')
     taggd_source_pct = taggd_source * 100
     taggd_source_variance = taggd_source_pct - 100
     
     forecast_accuracy_rev = calculate_forecast_accuracy(rev_forecast, rev_actual)
     forecast_accuracy_cm = calculate_forecast_accuracy(cm_forecast, cm_actual)
     
-    actual_hc = df_filtered['Actual Headcount'].mean() if 'Actual Headcount' in df_filtered.columns else 0
-    approved_hc = df_filtered['Approved Headcount'].mean() if 'Approved Headcount' in df_filtered.columns else 0
+    actual_hc = safe_column_mean(df_filtered, 'Actual Headcount')
+    approved_hc = safe_column_mean(df_filtered, 'Approved Headcount')
     hc_variance = actual_hc - approved_hc
     hc_variance_pct = (hc_variance / approved_hc * 100) if approved_hc != 0 else 0
     
@@ -1272,32 +1291,66 @@ def show_main_dashboard():
     
     st.markdown("---")
     
-    # Prepare monthly data
-    monthly_data = df_filtered.groupby('Month').agg({
-        'Taggd Rev Budget': 'sum',
-        'Taggd Rev Forecast': 'sum',
-        ' Taggd Rev Actual': 'sum',
-        'Taggd CM Budget': 'sum',
-        'Taggd Forecast CM': 'sum',
-        'Taggd CM Actual': 'sum',
-        'Revenue Productivity Actual': 'mean',
-        'Rev Target Productivity': 'mean',
-        'Taggd Unbilled': 'sum',
-        'Taggd Pending Payment': 'sum',
-        'Taggd DSO Collection': 'sum',
-        'Actual Headcount': 'mean',
-        'Approved Headcount': 'mean',
-        'Taggd Productivity Joiner': 'mean',
-        'Taggd Source': 'mean'
-    }).reset_index()
+    # Prepare monthly data with safe column handling
+    agg_dict = {}
+    
+    # Required columns
+    if 'Taggd Rev Budget' in df_filtered.columns:
+        agg_dict['Taggd Rev Budget'] = 'sum'
+    if 'Taggd Rev Forecast' in df_filtered.columns:
+        agg_dict['Taggd Rev Forecast'] = 'sum'
+    if ' Taggd Rev Actual' in df_filtered.columns:
+        agg_dict[' Taggd Rev Actual'] = 'sum'
+    if 'Taggd CM Budget' in df_filtered.columns:
+        agg_dict['Taggd CM Budget'] = 'sum'
+    if 'Taggd Forecast CM' in df_filtered.columns:
+        agg_dict['Taggd Forecast CM'] = 'sum'
+    if 'Taggd CM Actual' in df_filtered.columns:
+        agg_dict['Taggd CM Actual'] = 'sum'
+    if 'Revenue Productivity Actual' in df_filtered.columns:
+        agg_dict['Revenue Productivity Actual'] = 'mean'
+    if 'Rev Target Productivity' in df_filtered.columns:
+        agg_dict['Rev Target Productivity'] = 'mean'
+    if 'Taggd Unbilled' in df_filtered.columns:
+        agg_dict['Taggd Unbilled'] = 'sum'
+    if 'Taggd Pending Payment' in df_filtered.columns:
+        agg_dict['Taggd Pending Payment'] = 'sum'
+    if 'Taggd DSO Collection' in df_filtered.columns:
+        agg_dict['Taggd DSO Collection'] = 'sum'
+    if 'Actual Headcount' in df_filtered.columns:
+        agg_dict['Actual Headcount'] = 'mean'
+    if 'Approved Headcount' in df_filtered.columns:
+        agg_dict['Approved Headcount'] = 'mean'
+    if 'Taggd Productivity Joiner' in df_filtered.columns:
+        agg_dict['Taggd Productivity Joiner'] = 'mean'
+    if 'Taggd Source' in df_filtered.columns:
+        agg_dict['Taggd Source'] = 'mean'
+    
+    monthly_data = df_filtered.groupby('Month').agg(agg_dict).reset_index()
     
     monthly_data['Month_Order'] = monthly_data['Month'].apply(lambda x: month_order.index(x) if x in month_order else 999)
     monthly_data = monthly_data.sort_values('Month_Order')
     
-    monthly_data['CM%_Budget'] = monthly_data.apply(lambda row: calculate_cm_percentage(row['Taggd Rev Budget'], row['Taggd CM Budget']), axis=1)
-    monthly_data['CM%_Forecast'] = monthly_data.apply(lambda row: calculate_cm_percentage(row['Taggd Rev Forecast'], row['Taggd Forecast CM']), axis=1)
-    monthly_data['CM%_Actual'] = monthly_data.apply(lambda row: calculate_cm_percentage(row[' Taggd Rev Actual'], row['Taggd CM Actual']), axis=1)
-    monthly_data['Taggd Source %'] = monthly_data['Taggd Source'] * 100
+    # Calculate CM% if columns exist
+    if 'Taggd Rev Budget' in monthly_data.columns and 'Taggd CM Budget' in monthly_data.columns:
+        monthly_data['CM%_Budget'] = monthly_data.apply(lambda row: calculate_cm_percentage(row['Taggd Rev Budget'], row['Taggd CM Budget']), axis=1)
+    else:
+        monthly_data['CM%_Budget'] = 0
+        
+    if 'Taggd Rev Forecast' in monthly_data.columns and 'Taggd Forecast CM' in monthly_data.columns:
+        monthly_data['CM%_Forecast'] = monthly_data.apply(lambda row: calculate_cm_percentage(row['Taggd Rev Forecast'], row['Taggd Forecast CM']), axis=1)
+    else:
+        monthly_data['CM%_Forecast'] = 0
+        
+    if ' Taggd Rev Actual' in monthly_data.columns and 'Taggd CM Actual' in monthly_data.columns:
+        monthly_data['CM%_Actual'] = monthly_data.apply(lambda row: calculate_cm_percentage(row[' Taggd Rev Actual'], row['Taggd CM Actual']), axis=1)
+    else:
+        monthly_data['CM%_Actual'] = 0
+        
+    if 'Taggd Source' in monthly_data.columns:
+        monthly_data['Taggd Source %'] = monthly_data['Taggd Source'] * 100
+    else:
+        monthly_data['Taggd Source %'] = 0
     
     # Charts Section
     st.markdown("## 📈 Analytics & Insights")
@@ -1353,8 +1406,10 @@ def show_main_dashboard():
     with col2:
         st.markdown("### 💵 Pending Payment & Collection")
         fig6 = go.Figure()
-        fig6.add_trace(go.Scatter(name='Pending Payment', x=monthly_data['Month'], y=monthly_data['Taggd Pending Payment'], mode='lines+markers', line=dict(color='#667eea', width=3)))
-        fig6.add_trace(go.Scatter(name='Collection', x=monthly_data['Month'], y=monthly_data['Taggd DSO Collection'], mode='lines+markers', line=dict(color='#764ba2', width=3)))
+        if 'Taggd Pending Payment' in monthly_data.columns:
+            fig6.add_trace(go.Scatter(name='Pending Payment', x=monthly_data['Month'], y=monthly_data['Taggd Pending Payment'], mode='lines+markers', line=dict(color='#667eea', width=3)))
+        if 'Taggd DSO Collection' in monthly_data.columns:
+            fig6.add_trace(go.Scatter(name='Collection', x=monthly_data['Month'], y=monthly_data['Taggd DSO Collection'], mode='lines+markers', line=dict(color='#764ba2', width=3)))
         fig6.update_layout(height=400, hovermode='x unified', yaxis_title='Amount (₹L)', showlegend=True)
         st.plotly_chart(fig6, use_container_width=True)
     
