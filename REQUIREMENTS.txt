@@ -1,0 +1,37 @@
+# Financial Health Dashboard V6 - Enhanced Requirements
+
+## Implemented Features:
+1. ✅ New Excel file support (New Dashboard Data - V1.xlsx)
+2. ✅ PPC Actual sheet integration
+3. ✅ PPC metrics calculations
+4. ✅ Function Head (FH) filters
+5. ✅ 4 Professional color palettes with instant switching
+6. ✅ Contrast and brightness controls
+7. ✅ Hover effects on KPI cards
+8. ✅ Clean codebase (all old versions removed)
+
+## Technical Stack:
+- Streamlit
+- Pandas
+- Plotly
+- NumPy
+- Scikit-learn
+
+## Data Structure:
+- 17 Excel sheets including PPC Actual
+- Taggd Collection Rev (renamed from DSO Collection)
+- Function Head (FH) column for filtering
+
+## Color Palettes:
+1. Corporate Blue 🏢
+2. Modern Purple 💜  
+3. Executive Dark 🌑
+4. Nature Green 🌿
+
+## Features:
+- Instant color theme switching (no reload)
+- Smooth hover effects with 0.3s transitions
+- Brightness control (80-120%)
+- Contrast control (80-120%)
+- Responsive card animations
+- Professional gradients
