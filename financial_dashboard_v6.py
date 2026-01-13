@@ -174,16 +174,13 @@ st.markdown(f"""
 st.sidebar.markdown("---")
 
 # Initialize session state
-if 'user' not in st.session_state:
-    st.session_state.user = None
-if 'role' not in st.session_state:
-    st.session_state.role = None
-if 'chat_history' not in st.session_state:
-    st.session_state.chat_history = []
-if 'login_history' not in st.session_state:
-    st.session_state.login_history = []
 if 'suggestions' not in st.session_state:
     st.session_state.suggestions = []
+if 'drilldown_data' not in st.session_state:
+    st.session_state.drilldown_data = None
+if 'drilldown_title' not in st.session_state:
+    st.session_state.drilldown_title = ''
+
 
 # User database (In production, use a proper database)
 USERS = {
@@ -203,6 +200,12 @@ st.markdown("""
         box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         color: white;
         text-align: center;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        cursor: pointer;
+    }
+    .metric-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.2);
     }
     .metric-card-red {
         background: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
@@ -211,6 +214,12 @@ st.markdown("""
         box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         color: white;
         text-align: center;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        cursor: pointer;
+    }
+    .metric-card-red:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.2);
     }
     .metric-card-amber {
         background: linear-gradient(135deg, #ffd43b 0%, #f59f00 100%);
@@ -219,6 +228,12 @@ st.markdown("""
         box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         color: white;
         text-align: center;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        cursor: pointer;
+    }
+    .metric-card-amber:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.2);
     }
     .metric-card-green {
         background: linear-gradient(135deg, #51cf66 0%, #2b8a3e 100%);
@@ -227,6 +242,12 @@ st.markdown("""
         box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         color: white;
         text-align: center;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        cursor: pointer;
+    }
+    .metric-card-green:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.2);
     }
     .metric-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
     .metric-value { font-size: 32px; font-weight: bold; margin-bottom: 5px; }
@@ -247,18 +268,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # Authentication functions
-def login(username, password):
-    password_hash = hashlib.sha256(password.encode()).hexdigest()
-    if username in USERS and USERS[username]['password'] == password_hash:
-        st.session_state.user = username
-        st.session_state.role = USERS[username]['role']
-        log_login(username)
-        return True
-    return False
 
-def logout():
-    st.session_state.user = None
-    st.session_state.role = None
 
 def log_login(username):
     st.session_state.login_history.append({
@@ -267,14 +277,6 @@ def log_login(username):
         'role': USERS[username]['role']
     })
 
-def check_permission(required_role):
-    if st.session_state.role == 'admin':
-        return True
-    if required_role == 'viewer' and st.session_state.role in ['viewer', 'editor', 'admin']:
-        return True
-    if required_role == 'editor' and st.session_state.role in ['editor', 'admin']:
-        return True
-    return False
 
 # Helper functions
 def format_currency(value):
@@ -474,6 +476,70 @@ def show_login_page():
             - Password: `user123`
             - Access: View only
             """)
+
+def show_drilldown_modal(title, df_filtered, metric_column, month_order):
+    """Show drill-down details for a KPI metric"""
+    st.markdown(f"### 🔍 Drill-Down: {title}")
+    st.markdown("---")
+    
+    # Monthly breakdown
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        st.markdown("#### 📅 Monthly Breakdown")
+        if metric_column in df_filtered.columns:
+            monthly_breakdown = df_filtered.groupby('Month')[metric_column].sum().reset_index()
+            monthly_breakdown['Month_Order'] = monthly_breakdown['Month'].apply(lambda x: month_order.index(x) if x in month_order else 999)
+            monthly_breakdown = monthly_breakdown.sort_values('Month_Order')
+            
+            fig_monthly = go.Figure()
+            fig_monthly.add_trace(go.Bar(
+                x=monthly_breakdown['Month'],
+                y=monthly_breakdown[metric_column],
+                marker_color='#667eea',
+                text=monthly_breakdown[metric_column].apply(lambda x: format_currency(x)),
+                textposition='outside'
+            ))
+            fig_monthly.update_layout(height=300, xaxis_title='Month', yaxis_title=title, hovermode='x')
+            st.plotly_chart(fig_monthly, use_container_width=True)
+        else:
+            st.info(f"No data available for {metric_column}")
+    
+    with col2:
+        st.markdown("#### 📊 By Region")
+        if metric_column in df_filtered.columns:
+            region_breakdown = df_filtered.groupby('Region')[metric_column].sum().reset_index()
+            region_breakdown = region_breakdown.sort_values(metric_column, ascending=False)
+            
+            fig_region = go.Figure()
+            fig_region.add_trace(go.Pie(
+                labels=region_breakdown['Region'],
+                values=region_breakdown[metric_column],
+                hole=0.4
+            ))
+            fig_region.update_layout(height=300)
+            st.plotly_chart(fig_region, use_container_width=True)
+        else:
+            st.info(f"No data available for {metric_column}")
+    
+    # Project breakdown
+    st.markdown("#### 🏗️ Top 10 Projects")
+    if metric_column in df_filtered.columns:
+        project_breakdown = df_filtered.groupby('Project')[metric_column].sum().reset_index()
+        project_breakdown = project_breakdown.sort_values(metric_column, ascending=False).head(10)
+        
+        st.dataframe(
+            project_breakdown.rename(columns={metric_column: title}),
+            use_container_width=True,
+            hide_index=True
+        )
+    else:
+        st.info(f"No data available for {metric_column}")
+    
+    # Back button
+    if st.button("⬅️ Back to Dashboard"):
+        st.session_state.drilldown_data = None
+        st.rerun()
 
 # Calculator page
 def show_calculator_page():
@@ -969,22 +1035,29 @@ def show_forecasting_page(df):
 # Main dashboard (existing code with modifications)
 def show_main_dashboard():
     """
-    Display main dashboard with 16 KPI cards, 7 charts, and analytics
-    
-    Role-Based Access Control (RBAC):
-    - Admin: Full access to all features + Login History
-    - Editor (user2): Can view all KPIs and charts
-    - Viewer (user1): Read-only access to dashboard
+    Display main dashboard with 20 KPI cards (including PPC), 9 charts, and analytics
     
     Features:
-    - 16 KPI Cards with RAG indicators
-    - 7 Interactive charts (Revenue, CM%, Productivity, Headcount, Unbilled, Payments, Top Projects)
+    - 20 KPI Cards with RAG indicators and hover effects
+    - 9 Interactive charts (Revenue, CM%, Productivity, Headcount, Unbilled, Payments, PPC, Top Projects)
+    - Drill-down functionality for detailed analysis
     - Filters (Period, Region, PH, FH, Project, Months)
     - Top N Projects selector
     - CSV Export functionality
     """
-    st.markdown("# 💰 Financial Health Dashboard")
-    st.markdown(f"### {get_greeting()} Welcome, {st.session_state.user} ({st.session_state.role})")
+    
+    # Check if drill-down is active
+    if st.session_state.drilldown_data is not None:
+        show_drilldown_modal(
+            st.session_state.drilldown_title,
+            st.session_state.drilldown_data['df_filtered'],
+            st.session_state.drilldown_data['metric_column'],
+            st.session_state.drilldown_data['month_order']
+        )
+        return
+    
+    st.markdown("# 💰 Financial Health Dashboard V6 - Enhanced")
+    st.markdown(f"### {get_greeting()} Welcome to your Dashboard")
     st.markdown("---")
     
     # Data upload section
@@ -1148,6 +1221,12 @@ def show_main_dashboard():
     hc_variance = actual_hc - approved_hc
     hc_variance_pct = (hc_variance / approved_hc * 100) if approved_hc != 0 else 0
     
+    # PPC (Per Position Cost) Metrics
+    ppc_actual = safe_column_sum(df_filtered, 'PPC Actual')
+    ppc_per_headcount = (ppc_actual / actual_hc) if actual_hc > 0 else 0
+    ppc_as_pct_of_revenue = (ppc_actual / rev_actual * 100) if rev_actual > 0 else 0
+    ppc_efficiency = (rev_actual / ppc_actual) if ppc_actual > 0 else 0  # Revenue per unit of PPC
+    
     # Display KPIs with RAG indicators
     st.markdown("## 📊 Key Performance Indicators")
     
@@ -1289,6 +1368,102 @@ def show_main_dashboard():
         </div>
         """, unsafe_allow_html=True)
     
+    st.markdown("<br>", unsafe_allow_html=True)
+    
+    # Row 4: PPC (Per Position Cost) Metrics
+    st.markdown("### 💼 PPC (Per Position Cost) Metrics")
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">💰 Total PPC</div>
+            <div class="metric-value">{format_currency(ppc_actual)}</div>
+            <div class="metric-delta">Total Cost</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        rag_status, rag_symbol = get_rag_status(ppc_per_headcount, positive_is_good=False)
+        card_class = "metric-card"  # Can add RAG logic based on benchmarks
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">👤 PPC per Headcount</div>
+            <div class="metric-value">{format_currency(ppc_per_headcount)}</div>
+            <div class="metric-delta">Cost per Position</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col3:
+        rag_status, rag_symbol = get_rag_status(ppc_as_pct_of_revenue, positive_is_good=False)
+        card_class = f"metric-card-{rag_status}" if ppc_as_pct_of_revenue > 30 else "metric-card"
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">📊 PPC as % of Revenue {rag_symbol}</div>
+            <div class="metric-value">{format_percentage(ppc_as_pct_of_revenue)}</div>
+            <div class="metric-delta">Cost-to-Revenue Ratio</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col4:
+        rag_status, rag_symbol = get_rag_status(ppc_efficiency, positive_is_good=True)
+        card_class = f"metric-card-{rag_status}" if ppc_efficiency < 3 else "metric-card"
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">⚡ PPC Efficiency {rag_symbol}</div>
+            <div class="metric-value">{format_number(ppc_efficiency)}</div>
+            <div class="metric-delta">Revenue per PPC Unit</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    st.markdown("---")
+    
+    # Drill-Down Section
+    with st.expander("🔍 Drill-Down Analysis - Click to Explore Metrics in Detail"):
+        st.markdown("#### Select a metric to view detailed breakdown by Month, Region, and Project")
+        
+        col1, col2, col3, col4 = st.columns(4)
+        
+        with col1:
+            if st.button("📊 Revenue Drill-Down", use_container_width=True):
+                st.session_state.drilldown_data = {
+                    'df_filtered': df_filtered,
+                    'metric_column': ' Taggd Rev Actual',
+                    'month_order': month_order
+                }
+                st.session_state.drilldown_title = "Revenue (Actual)"
+                st.rerun()
+        
+        with col2:
+            if st.button("💰 CM Drill-Down", use_container_width=True):
+                st.session_state.drilldown_data = {
+                    'df_filtered': df_filtered,
+                    'metric_column': 'Taggd CM Actual',
+                    'month_order': month_order
+                }
+                st.session_state.drilldown_title = "Contribution Margin (Actual)"
+                st.rerun()
+        
+        with col3:
+            if st.button("📋 Unbilled Drill-Down", use_container_width=True):
+                st.session_state.drilldown_data = {
+                    'df_filtered': df_filtered,
+                    'metric_column': 'Taggd Unbilled',
+                    'month_order': month_order
+                }
+                st.session_state.drilldown_title = "Unbilled Amount"
+                st.rerun()
+        
+        with col4:
+            if st.button("💼 PPC Drill-Down", use_container_width=True):
+                st.session_state.drilldown_data = {
+                    'df_filtered': df_filtered,
+                    'metric_column': 'PPC Actual',
+                    'month_order': month_order
+                }
+                st.session_state.drilldown_title = "PPC (Per Position Cost)"
+                st.rerun()
+    
     st.markdown("---")
     
     # Prepare monthly data with safe column handling
@@ -1325,6 +1500,8 @@ def show_main_dashboard():
         agg_dict['Taggd Productivity Joiner'] = 'mean'
     if 'Taggd Source' in df_filtered.columns:
         agg_dict['Taggd Source'] = 'mean'
+    if 'PPC Actual' in df_filtered.columns:
+        agg_dict['PPC Actual'] = 'sum'
     
     monthly_data = df_filtered.groupby('Month').agg(agg_dict).reset_index()
     
@@ -1413,6 +1590,39 @@ def show_main_dashboard():
         fig6.update_layout(height=400, hovermode='x unified', yaxis_title='Amount (₹L)', showlegend=True)
         st.plotly_chart(fig6, use_container_width=True)
     
+    # PPC Trend Chart (if PPC data exists)
+    if 'PPC Actual' in monthly_data.columns:
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            st.markdown("### 💼 PPC (Per Position Cost) Trend")
+            fig_ppc = go.Figure()
+            fig_ppc.add_trace(go.Scatter(
+                name='PPC Actual', 
+                x=monthly_data['Month'], 
+                y=monthly_data['PPC Actual'], 
+                mode='lines+markers', 
+                line=dict(color='#e91e63', width=3),
+                fill='tonexty'
+            ))
+            fig_ppc.update_layout(height=400, hovermode='x unified', yaxis_title='PPC (₹L)', showlegend=True)
+            st.plotly_chart(fig_ppc, use_container_width=True)
+        
+        with col2:
+            st.markdown("### 📊 PPC as % of Revenue")
+            # Calculate PPC as % of Revenue for each month
+            if ' Taggd Rev Actual' in monthly_data.columns:
+                monthly_data['PPC_pct'] = (monthly_data['PPC Actual'] / monthly_data[' Taggd Rev Actual'] * 100).fillna(0)
+                fig_ppc_pct = go.Figure()
+                fig_ppc_pct.add_trace(go.Bar(
+                    name='PPC %', 
+                    x=monthly_data['Month'], 
+                    y=monthly_data['PPC_pct'], 
+                    marker_color='#e91e63'
+                ))
+                fig_ppc_pct.update_layout(height=400, hovermode='x unified', yaxis_title='PPC % of Revenue', showlegend=True)
+                st.plotly_chart(fig_ppc_pct, use_container_width=True)
+    
     st.markdown(f"## 🏆 Top {top_n} Projects by Revenue")
     
     top_projects_df = df_filtered.groupby('Project').agg({
@@ -1476,14 +1686,6 @@ def show_main_dashboard():
 
 # Sidebar navigation
 def sidebar_navigation():
-    st.sidebar.markdown(f"## 👤 Logged in as: {st.session_state.user}")
-    st.sidebar.markdown(f"**Role**: {st.session_state.role}")
-    
-    if st.sidebar.button("🚪 Logout"):
-        logout()
-        st.rerun()
-    
-    st.sidebar.markdown("---")
     st.sidebar.markdown("## 🧭 Navigation")
     
     page = st.sidebar.radio(
@@ -1492,95 +1694,74 @@ def sidebar_navigation():
         key="navigation"
     )
     
-    # Admin-only pages
-    if check_permission('admin'):
-        st.sidebar.markdown("---")
-        st.sidebar.markdown("## 👨‍💼 Admin")
-        admin_page = st.sidebar.checkbox("📊 Login History", key="admin_login")
-        edit_mode = st.sidebar.checkbox("✏️ Edit Mode", key="edit_mode")
-    else:
-        admin_page = False
-        edit_mode = False
-    
-    return page, admin_page, edit_mode
+    return page
 
 # Main app
 def main():
-    if st.session_state.user is None:
-        show_login_page()
-    else:
-        page, admin_page, edit_mode = sidebar_navigation()
+    page = sidebar_navigation()
+    
+    # Load data for all pages
+    sheets = load_data()
+    if sheets is None:
+        st.error("Failed to load data.")
+        return
+    
+    # Process data
+    data_dict = {}
+    for sheet_name, df in sheets.items():
+        df_long = transform_to_long(df, value_name=sheet_name)
+        data_dict[sheet_name] = df_long
+    
+    df = data_dict['Taggd Rev Budget']
+    for sheet_name, df_long in data_dict.items():
+        if sheet_name != 'Taggd Rev Budget':
+            df = df.merge(df_long, on=['Project', 'Region', 'FH', 'PH', 'Month'], how='outer')
+    
+    df = df.fillna(0)
+    df['Quarter'] = df['Month'].apply(get_quarter)
+    
+    numeric_cols = [col for col in df.columns if col not in ['Project', 'Region', 'FH', 'PH', 'Month', 'Quarter']]
+    for col in numeric_cols:
+        df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0)
+    
+    # Show selected page
+    if page == '🏠 Dashboard':
+        show_main_dashboard()
+    
+    elif page == '🧮 Calculator':
+        show_calculator_page()
+    
+    elif page == '📚 User Guide':
+        show_user_guide()
+    
+    elif page == '🔮 Forecasting':
+        show_forecasting_page(df)
+    
+    elif page == '💬 Suggestions':
+        st.markdown("# 💬 User Suggestions")
+        st.markdown("### Share your feedback and suggestions")
         
-        # Load data for all pages
-        sheets = load_data()
-        if sheets is None:
-            st.error("Failed to load data.")
-            return
+        suggestion_text = st.text_area("Your Suggestion", height=150, key="suggestion_input")
         
-        # Process data
-        data_dict = {}
-        for sheet_name, df in sheets.items():
-            df_long = transform_to_long(df, value_name=sheet_name)
-            data_dict[sheet_name] = df_long
+        if st.button("📤 Submit Suggestion"):
+            if suggestion_text:
+                st.session_state.suggestions.append({
+                    'user': 'Anonymous',
+                    'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                    'suggestion': suggestion_text
+                })
+                st.success("✅ Thank you for your suggestion!")
+                st.rerun()
         
-        df = data_dict['Taggd Rev Budget']
-        for sheet_name, df_long in data_dict.items():
-            if sheet_name != 'Taggd Rev Budget':
-                df = df.merge(df_long, on=['Project', 'Region', 'FH', 'PH', 'Month'], how='outer')
+        st.markdown("---")
+        st.markdown("## 📋 All Suggestions")
         
-        df = df.fillna(0)
-        df['Quarter'] = df['Month'].apply(get_quarter)
-        
-        numeric_cols = [col for col in df.columns if col not in ['Project', 'Region', 'FH', 'PH', 'Month', 'Quarter']]
-        for col in numeric_cols:
-            df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0)
-        
-        # Show selected page
-        if admin_page:
-            st.markdown("# 📊 Login History")
-            if st.session_state.login_history:
-                login_df = pd.DataFrame(st.session_state.login_history)
-                st.dataframe(login_df, use_container_width=True)
-            else:
-                st.info("No login history yet.")
-        
-        elif page == '🏠 Dashboard':
-            show_main_dashboard()
-        
-        elif page == '🧮 Calculator':
-            show_calculator_page()
-        
-        elif page == '📚 User Guide':
-            show_user_guide()
-        
-        elif page == '🔮 Forecasting':
-            show_forecasting_page(df)
-        
-        elif page == '💬 Suggestions':
-            st.markdown("# 💬 User Suggestions")
-            st.markdown("### Share your feedback and suggestions")
-            
-            suggestion_text = st.text_area("Your Suggestion", height=150, key="suggestion_input")
-            
-            if st.button("📤 Submit Suggestion"):
-                if suggestion_text:
-                    st.session_state.suggestions.append({
-                        'user': st.session_state.user,
-                        'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-                        'suggestion': suggestion_text
-                    })
-                    st.success("✅ Thank you for your suggestion!")
-                    st.rerun()
-            
-            st.markdown("---")
-            st.markdown("## 📋 All Suggestions")
-            
-            if st.session_state.suggestions:
-                for i, sug in enumerate(reversed(st.session_state.suggestions), 1):
-                    with st.expander(f"Suggestion #{i} by {sug['user']} - {sug['timestamp']}"):
-                        st.write(sug['suggestion'])
-            else:
-                st.info("No suggestions yet. Be the first to share!")
+        if st.session_state.suggestions:
+            for i, sug in enumerate(reversed(st.session_state.suggestions), 1):
+                with st.expander(f"Suggestion #{i} by {sug['user']} - {sug['timestamp']}"):
+                    st.write(sug['suggestion'])
+        else:
+            st.info("No suggestions yet. Be the first to share!")
 
 if __name__ == "__main__":
     main()
