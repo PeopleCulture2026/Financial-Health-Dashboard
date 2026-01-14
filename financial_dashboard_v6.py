@@ -12,123 +12,171 @@ import hashlib
 import os
 from PIL import Image
 
-# 🎨 10 Professional Color Palettes - Multi-color Themes
+# 🎨 Indian Colorful Themes - Vibrant Color Palettes
 COLOR_PALETTES = {
-    'Corporate Blue': {
-        'name': 'Corporate Blue 🏢',
-        'bg': '#f5f7fa',
-        'primary': '#2c3e50',
-        'secondary': '#3498db',
-        'accent': '#e74c3c',
-        'card_bg': 'linear-gradient(135deg, #3498db 0%, #2c3e50 100%)',
-        'text': '#2c3e50'
+    'Saffron Sunrise': {
+        'name': 'Saffron Sunrise 🌅',
+        'bg': '#FFF5E1',
+        'primary': '#FF6B35',
+        'secondary': '#FF9F1C',
+        'accent': '#FFD23F',
+        'card_bg': 'linear-gradient(135deg, #FF9F1C 0%, #FF6B35 100%)',
+        'text': '#2C1810',
+        'color_circle': '#FF6B35'
     },
-    'Modern Purple': {
-        'name': 'Modern Purple 💜',
-        'bg': '#f8f9fa',
-        'primary': '#667eea',
-        'secondary': '#764ba2',
-        'accent': '#f093fb',
-        'card_bg': 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        'text': '#212529'
+    'Royal Peacock': {
+        'name': 'Royal Peacock 🦚',
+        'bg': '#E8F4F8',
+        'primary': '#006BA6',
+        'secondary': '#0496FF',
+        'accent': '#00C9A7',
+        'card_bg': 'linear-gradient(135deg, #0496FF 0%, #006BA6 100%)',
+        'text': '#003049',
+        'color_circle': '#0496FF'
     },
-    'Executive Dark': {
-        'name': 'Executive Dark 🌙',
-        'bg': '#1a202c',
-        'primary': '#4299e1',
-        'secondary': '#2d3748',
-        'accent': '#9f7aea',
-        'card_bg': 'linear-gradient(135deg, #2d3748 0%, #1a202c 100%)',
-        'text': '#e2e8f0'
+    'Mehendi Green': {
+        'name': 'Mehendi Green 🍃',
+        'bg': '#F0F8E8',
+        'primary': '#2D6A4F',
+        'secondary': '#40916C',
+        'accent': '#95D5B2',
+        'card_bg': 'linear-gradient(135deg, #40916C 0%, #2D6A4F 100%)',
+        'text': '#1B4332',
+        'color_circle': '#40916C'
     },
-    'Nature Green': {
-        'name': 'Nature Green 🌿',
-        'bg': '#f0fdf4',
-        'primary': '#059669',
-        'secondary': '#10b981',
-        'accent': '#34d399',
-        'card_bg': 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-        'text': '#064e3b'
+    'Marigold Gold': {
+        'name': 'Marigold Gold 🌼',
+        'bg': '#FFF9E6',
+        'primary': '#F77F00',
+        'secondary': '#FCBF49',
+        'accent': '#EAE2B7',
+        'card_bg': 'linear-gradient(135deg, #FCBF49 0%, #F77F00 100%)',
+        'text': '#6A4C3F',
+        'color_circle': '#FCBF49'
     },
-    'High Contrast': {
-        'name': 'High Contrast ⚡',
-        'bg': '#ffffff',
-        'primary': '#000000',
-        'secondary': '#333333',
-        'accent': '#666666',
-        'card_bg': 'linear-gradient(135deg, #000000 0%, #333333 100%)',
-        'text': '#000000'
+    'Rangoli Rainbow': {
+        'name': 'Rangoli Rainbow 🎨',
+        'bg': '#FFF0F5',
+        'primary': '#E63946',
+        'secondary': '#F77F00',
+        'accent': '#FCBF49',
+        'card_bg': 'linear-gradient(135deg, #E63946 0%, #F77F00 50%, #FCBF49 100%)',
+        'text': '#1D3557',
+        'color_circle': '#E63946'
     },
-    'Ocean Teal': {
-        'name': 'Ocean Teal 🌊',
-        'bg': '#e0f7fa',
-        'primary': '#006064',
-        'secondary': '#00838f',
-        'accent': '#26c6da',
-        'card_bg': 'linear-gradient(135deg, #00acc1 0%, #006064 100%)',
-        'text': '#004d40'
+    'Lotus Pink': {
+        'name': 'Lotus Pink 🌸',
+        'bg': '#FCE4EC',
+        'primary': '#D81B60',
+        'secondary': '#EC407A',
+        'accent': '#F48FB1',
+        'card_bg': 'linear-gradient(135deg, #EC407A 0%, #D81B60 100%)',
+        'text': '#880E4F',
+        'color_circle': '#EC407A'
     },
-    'Sunset Orange': {
-        'name': 'Sunset Orange 🌅',
-        'bg': '#fff3e0',
-        'primary': '#e65100',
-        'secondary': '#ff6f00',
-        'accent': '#ffb74d',
-        'card_bg': 'linear-gradient(135deg, #ff6f00 0%, #e65100 100%)',
-        'text': '#bf360c'
+    'Turmeric Yellow': {
+        'name': 'Turmeric Yellow ✨',
+        'bg': '#FFFDE7',
+        'primary': '#F9A825',
+        'secondary': '#FBC02D',
+        'accent': '#FFEB3B',
+        'card_bg': 'linear-gradient(135deg, #FBC02D 0%, #F9A825 100%)',
+        'text': '#524300',
+        'color_circle': '#FBC02D'
     },
-    'Royal Purple': {
-        'name': 'Royal Purple 👑',
-        'bg': '#f3e5f5',
-        'primary': '#4a148c',
-        'secondary': '#6a1b9a',
-        'accent': '#ab47bc',
-        'card_bg': 'linear-gradient(135deg, #8e24aa 0%, #4a148c 100%)',
-        'text': '#311b92'
+    'Indigo Blue': {
+        'name': 'Indigo Blue 💙',
+        'bg': '#E8EAF6',
+        'primary': '#3F51B5',
+        'secondary': '#5C6BC0',
+        'accent': '#9FA8DA',
+        'card_bg': 'linear-gradient(135deg, #5C6BC0 0%, #3F51B5 100%)',
+        'text': '#1A237E',
+        'color_circle': '#5C6BC0'
     },
-    'Crimson Red': {
-        'name': 'Crimson Red 🔴',
-        'bg': '#ffebee',
-        'primary': '#b71c1c',
-        'secondary': '#c62828',
-        'accent': '#ef5350',
-        'card_bg': 'linear-gradient(135deg, #e53935 0%, #b71c1c 100%)',
-        'text': '#880e4f'
+    'Spice Red': {
+        'name': 'Spice Red 🌶️',
+        'bg': '#FFEBEE',
+        'primary': '#C62828',
+        'secondary': '#E53935',
+        'accent': '#EF5350',
+        'card_bg': 'linear-gradient(135deg, #E53935 0%, #C62828 100%)',
+        'text': '#B71C1C',
+        'color_circle': '#E53935'
     },
-    'Cool Gray': {
-        'name': 'Cool Gray 🌫️',
-        'bg': '#f5f5f5',
-        'primary': '#424242',
-        'secondary': '#616161',
-        'accent': '#9e9e9e',
-        'card_bg': 'linear-gradient(135deg, #757575 0%, #424242 100%)',
-        'text': '#212121'
+    'Emerald Green': {
+        'name': 'Emerald Green 💚',
+        'bg': '#E0F2F1',
+        'primary': '#00897B',
+        'secondary': '#26A69A',
+        'accent': '#80CBC4',
+        'card_bg': 'linear-gradient(135deg, #26A69A 0%, #00897B 100%)',
+        'text': '#004D40',
+        'color_circle': '#26A69A'
     }
 }
 
 if 'color_theme' not in st.session_state:
-    st.session_state.color_theme = 'Modern Purple'
+    st.session_state.color_theme = 'Saffron Sunrise'
+if 'chat_history' not in st.session_state:
+    st.session_state.chat_history = []
+if 'voice_enabled' not in st.session_state:
+    st.session_state.voice_enabled = False
 
 # Page configuration
 st.set_page_config(
-    page_title="Financial Health Dashboard V6",
+    page_title="FY2025-26 : Financial Health Card",
     page_icon="💰",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# 🎨 Theme Selector in Sidebar
-st.sidebar.markdown("## 🎨 Color Theme")
-selected_theme = st.sidebar.selectbox(
-    "Choose Your Palette",
-    list(COLOR_PALETTES.keys()),
-    format_func=lambda x: COLOR_PALETTES[x]['name'],
-    key="theme_select"
-)
+# 🎨 Color Circle Theme Selector in Sidebar
+st.sidebar.markdown("## 🎨 Color Themes")
+st.sidebar.markdown("**Click a color to change theme:**")
 
-if selected_theme != st.session_state.color_theme:
-    st.session_state.color_theme = selected_theme
-    st.rerun()
+# Display color circles
+cols = st.sidebar.columns(5)
+theme_names = list(COLOR_PALETTES.keys())
+
+for idx, theme_name in enumerate(theme_names):
+    col_idx = idx % 5
+    with cols[col_idx]:
+        circle_color = COLOR_PALETTES[theme_name]['color_circle']
+        is_selected = (theme_name == st.session_state.color_theme)
+        border_style = "3px solid #FFD700" if is_selected else "2px solid #ddd"
+        
+        if st.button(
+            "●",
+            key=f"color_{idx}",
+            help=COLOR_PALETTES[theme_name]['name'],
+            use_container_width=True
+        ):
+            st.session_state.color_theme = theme_name
+            st.rerun()
+        
+        # Add inline style for color circle
+        st.markdown(f"""
+        <style>
+        button[key="color_{idx}"] {{
+            background: {circle_color} !important;
+            color: {circle_color} !important;
+            border: {border_style} !important;
+            border-radius: 50% !important;
+            width: 40px !important;
+            height: 40px !important;
+            font-size: 24px !important;
+            padding: 0 !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2) !important;
+        }}
+        button[key="color_{idx}"]:hover {{
+            transform: scale(1.1) !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
+        }}
+        </style>
+        """, unsafe_allow_html=True)
+
+st.sidebar.markdown(f"**Current Theme:** {COLOR_PALETTES[st.session_state.color_theme]['name']}")
 
 theme = COLOR_PALETTES[st.session_state.color_theme]
 
@@ -541,6 +589,208 @@ def show_drilldown_modal(title, df_filtered, metric_column, month_order):
         st.session_state.drilldown_data = None
         st.rerun()
 
+def ai_chatbot_answer(question, df_data):
+    """AI-powered chatbot to answer financial questions"""
+    question_lower = question.lower()
+    
+    try:
+        # Revenue queries
+        if 'revenue' in question_lower or 'rev' in question_lower:
+            if 'total' in question_lower or 'sum' in question_lower:
+                total_rev = safe_column_sum(df_data, ' Taggd Rev Actual')
+                return f"💰 Total Revenue (Actual): {format_currency(total_rev)}"
+            elif 'budget' in question_lower:
+                budget_rev = safe_column_sum(df_data, 'Taggd Rev Budget')
+                actual_rev = safe_column_sum(df_data, ' Taggd Rev Actual')
+                variance = ((actual_rev - budget_rev) / budget_rev * 100) if budget_rev > 0 else 0
+                return f"📊 Revenue Budget: {format_currency(budget_rev)}<br>Revenue Actual: {format_currency(actual_rev)}<br>Variance: {variance:+.1f}%"
+            elif 'forecast' in question_lower:
+                forecast_rev = safe_column_sum(df_data, 'Taggd Rev Forecast')
+                return f"📈 Revenue Forecast: {format_currency(forecast_rev)}"
+        
+        # CM queries
+        if 'cm' in question_lower or 'contribution' in question_lower or 'margin' in question_lower:
+            cm_actual = safe_column_sum(df_data, 'Taggd CM Actual')
+            rev_actual = safe_column_sum(df_data, ' Taggd Rev Actual')
+            cm_pct = calculate_cm_percentage(rev_actual, cm_actual)
+            return f"💹 Contribution Margin (Actual): {format_currency(cm_actual)}<br>CM%: {format_percentage(cm_pct)}"
+        
+        # Headcount queries
+        if 'headcount' in question_lower or 'hc' in question_lower or 'employees' in question_lower:
+            actual_hc = safe_column_sum(df_data, 'Actual Headcount')
+            approved_hc = safe_column_sum(df_data, 'Approved Headcount')
+            variance = actual_hc - approved_hc
+            return f"👥 Actual Headcount: {format_number(actual_hc)}<br>Approved Headcount: {format_number(approved_hc)}<br>Variance: {variance:+.0f}"
+        
+        # Unbilled queries
+        if 'unbilled' in question_lower:
+            unbilled = safe_column_sum(df_data, 'Taggd Unbilled')
+            rev_actual = safe_column_sum(df_data, ' Taggd Rev Actual')
+            unbilled_pct = (unbilled / rev_actual * 100) if rev_actual > 0 else 0
+            return f"📋 Total Unbilled: {format_currency(unbilled)}<br>Unbilled %: {format_percentage(unbilled_pct)}"
+        
+        # Collection queries
+        if 'collection' in question_lower or 'payment' in question_lower:
+            collection = safe_column_sum(df_data, 'Taggd Collection Rev')
+            pending = safe_column_sum(df_data, 'Taggd Pending Payment')
+            return f"💰 Total Collection: {format_currency(collection)}<br>Pending Payment: {format_currency(pending)}"
+        
+        # Productivity queries
+        if 'productivity' in question_lower or 'prod' in question_lower:
+            actual_prod = safe_column_mean(df_data, 'Revenue Productivity Actual')
+            target_prod = safe_column_mean(df_data, 'Rev Target Productivity')
+            variance = ((actual_prod - target_prod) / target_prod * 100) if target_prod > 0 else 0
+            return f"⚡ Productivity (Actual): {format_currency(actual_prod)}<br>Target: {format_currency(target_prod)}<br>Variance: {variance:+.1f}%"
+        
+        # PPC queries
+        if 'ppc' in question_lower or 'per position cost' in question_lower:
+            ppc_avg = safe_column_mean(df_data, 'PPC Actual')
+            return f"💼 Average PPC: ₹{format_number(ppc_avg)}"
+        
+        # Top projects
+        if 'top' in question_lower and 'project' in question_lower:
+            if ' Taggd Rev Actual' in df_data.columns:
+                top_projects = df_data.groupby('Project')[' Taggd Rev Actual'].sum().nlargest(5)
+                result = "🏆 Top 5 Projects by Revenue:<br>"
+                for idx, (project, revenue) in enumerate(top_projects.items(), 1):
+                    result += f"{idx}. {project}: {format_currency(revenue)}<br>"
+                return result
+        
+        # Region breakdown
+        if 'region' in question_lower:
+            if ' Taggd Rev Actual' in df_data.columns:
+                region_rev = df_data.groupby('Region')[' Taggd Rev Actual'].sum()
+                result = "🌍 Revenue by Region:<br>"
+                for region, revenue in region_rev.items():
+                    result += f"• {region}: {format_currency(revenue)}<br>"
+                return result
+        
+        # Month wise
+        if 'month' in question_lower or 'monthly' in question_lower:
+            if ' Taggd Rev Actual' in df_data.columns and 'Month' in df_data.columns:
+                month_rev = df_data.groupby('Month')[' Taggd Rev Actual'].sum()
+                result = "📅 Monthly Revenue:<br>"
+                for month, revenue in month_rev.head(5).items():
+                    result += f"• {month}: {format_currency(revenue)}<br>"
+                if len(month_rev) > 5:
+                    result += f"... and {len(month_rev) - 5} more months"
+                return result
+        
+        # Default response with suggestions
+        return """🤖 I can help you with:
+        <br>• Revenue (total, budget, forecast, variance)
+        <br>• CM and CM% analysis
+        <br>• Headcount information
+        <br>• Unbilled amounts
+        <br>• Collection and payments
+        <br>• Productivity metrics
+        <br>• PPC (Per Position Cost)
+        <br>• Top projects
+        <br>• Region-wise breakdown
+        <br>• Monthly trends
+        <br><br>Try asking: "What is the total revenue?" or "Show me headcount variance"
+        """
+    except Exception as e:
+        return f"❌ Error processing question: {str(e)}<br>Please try rephrasing your question."
+
+def show_ai_chatbot(df_data):
+    """Display AI Chatbot Q&A interface"""
+    st.markdown("## 🤖 AI Financial Assistant")
+    st.markdown("**Ask me anything about your financial data!**")
+    
+    # Voice toggle
+    col1, col2 = st.columns([4, 1])
+    with col1:
+        user_question = st.text_input(
+            "Your Question:",
+            placeholder="e.g., What is the total revenue? Show me headcount variance",
+            key="chatbot_input"
+        )
+    with col2:
+        voice_mode = st.checkbox("🎤 Voice", value=st.session_state.voice_enabled, key="voice_toggle")
+        if voice_mode != st.session_state.voice_enabled:
+            st.session_state.voice_enabled = voice_mode
+    
+    # Voice input section
+    if st.session_state.voice_enabled:
+        st.markdown("""
+        <div style="background: #FFE4B5; padding: 15px; border-radius: 10px; margin: 10px 0;">
+        🎤 <b>Voice Mode Active</b><br>
+        Speak your question clearly. Examples:<br>
+        • "What is the total revenue?"<br>
+        • "Show me CM percentage"<br>
+        • "Tell me about headcount"<br>
+        <small>Note: Voice recognition requires browser microphone permission</small>
+        </div>
+        """, unsafe_allow_html=True)
+        
+        # Voice input placeholder (browser-based)
+        st.markdown("""
+        <script>
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = 'en-US';
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                // Send transcript to Streamlit
+                console.log('Voice input:', transcript);
+            };
+        }
+        </script>
+        """, unsafe_allow_html=True)
+    
+    col1, col2 = st.columns([1, 5])
+    with col1:
+        ask_button = st.button("🔍 Ask", use_container_width=True)
+    with col2:
+        clear_button = st.button("🗑️ Clear Chat", use_container_width=True)
+    
+    if clear_button:
+        st.session_state.chat_history = []
+        st.rerun()
+    
+    if ask_button and user_question:
+        # Add to chat history
+        st.session_state.chat_history.append({
+            'question': user_question,
+            'answer': ai_chatbot_answer(user_question, df_data),
+            'timestamp': datetime.now().strftime('%H:%M:%S')
+        })
+        st.rerun()
+    
+    # Display chat history
+    st.markdown("---")
+    st.markdown("### 💬 Conversation History")
+    
+    if st.session_state.chat_history:
+        for idx, chat in enumerate(reversed(st.session_state.chat_history)):
+            with st.expander(f"Q: {chat['question']} ({chat['timestamp']})", expanded=(idx == 0)):
+                st.markdown(f"**❓ Question:**<br>{chat['question']}", unsafe_allow_html=True)
+                st.markdown(f"**🤖 Answer:**<br>{chat['answer']}", unsafe_allow_html=True)
+    else:
+        st.info("💡 No questions yet. Start by asking something about your financial data!")
+    
+    # Quick suggestions
+    st.markdown("### 💡 Quick Questions")
+    quick_questions = [
+        "What is the total revenue?",
+        "Show me CM percentage",
+        "What is the headcount variance?",
+        "Tell me about unbilled amounts",
+        "Show me top 5 projects"
+    ]
+    
+    cols = st.columns(5)
+    for idx, q in enumerate(quick_questions):
+        with cols[idx]:
+            if st.button(q, key=f"quick_{idx}", use_container_width=True):
+                st.session_state.chat_history.append({
+                    'question': q,
+                    'answer': ai_chatbot_answer(q, df_data),
+                    'timestamp': datetime.now().strftime('%H:%M:%S')
+                })
+                st.rerun()
+
 # Calculator page
 def show_calculator_page():
     st.markdown("# 🧮 Advanced KPI Calculator")
@@ -887,8 +1137,8 @@ def show_forecasting_page(df):
             ))
             
             # Add confidence interval
-            upper_bound = [val * 1.1 for val in forecasted_rev]
-            lower_bound = [val * 0.9 for val in forecasted_rev]
+            upper_bound = [val * 1.2 for val in forecasted_rev]
+            lower_bound = [val * 0.8 for val in forecasted_rev]
             
             fig_rev.add_trace(go.Scatter(
                 x=future_months + future_months[::-1],
@@ -955,8 +1205,8 @@ def show_forecasting_page(df):
             ))
             
             # Add confidence interval
-            upper_bound = [val * 1.1 for val in forecasted_cm]
-            lower_bound = [val * 0.9 for val in forecasted_cm]
+            upper_bound = [val * 1.2 for val in forecasted_cm]
+            lower_bound = [val * 0.8 for val in forecasted_cm]
             
             fig_cm.add_trace(go.Scatter(
                 x=future_months + future_months[::-1],
@@ -1046,7 +1296,7 @@ def show_main_dashboard():
         )
         return
     
-    st.markdown("# 💰 Financial Health Dashboard V6 - Enhanced")
+    st.markdown("# 💰 FY2025-26 : Financial Health Card")
     st.markdown(f"### {get_greeting()} Welcome to your Dashboard")
     st.markdown("---")
     
@@ -1227,9 +1477,9 @@ def show_main_dashboard():
             metrics['pending_avg'] = metrics['pending_sum']
         
         # Collection (Sum & Average)
-        metrics['collection_sum'] = safe_column_sum(df, 'Taggd DSO Collection')
-        if period_data is not None and 'Taggd DSO Collection' in df.columns:
-            metrics['collection_avg'] = period_data['Taggd DSO Collection'].sum().mean()
+        metrics['collection_sum'] = safe_column_sum(df, 'Taggd Collection Rev')
+        if period_data is not None and 'Taggd Collection Rev' in df.columns:
+            metrics['collection_avg'] = period_data['Taggd Collection Rev'].sum().mean()
         else:
             metrics['collection_avg'] = metrics['collection_sum']
         
@@ -1465,12 +1715,12 @@ def show_main_dashboard():
     unbilled_pct = (unbilled / rev_actual * 100) if rev_actual != 0 else 0
     
     pending_payment = safe_column_sum(df_filtered, 'Taggd Pending Payment')
-    rev_collection = safe_column_sum(df_filtered, 'Taggd DSO Collection')
+    rev_collection = safe_column_sum(df_filtered, 'Taggd Collection Rev')
     
     # Safe monthly averages
     avg_monthly_unbilled = df_filtered.groupby('Month')['Taggd Unbilled'].sum().mean() if 'Taggd Unbilled' in df_filtered.columns else 0
     avg_monthly_pending = df_filtered.groupby('Month')['Taggd Pending Payment'].sum().mean() if 'Taggd Pending Payment' in df_filtered.columns else 0
-    avg_monthly_collection = df_filtered.groupby('Month')['Taggd DSO Collection'].sum().mean() if 'Taggd DSO Collection' in df_filtered.columns else 0
+    avg_monthly_collection = df_filtered.groupby('Month')['Taggd Collection Rev'].sum().mean() if 'Taggd Collection Rev' in df_filtered.columns else 0
     
     taggd_productivity = safe_column_mean(df_filtered, 'Taggd Productivity Joiner')
     taggd_source = safe_column_mean(df_filtered, 'Taggd Source')
@@ -1754,8 +2004,8 @@ def show_main_dashboard():
         agg_dict['Taggd Unbilled'] = 'sum'
     if 'Taggd Pending Payment' in df_filtered.columns:
         agg_dict['Taggd Pending Payment'] = 'sum'
-    if 'Taggd DSO Collection' in df_filtered.columns:
-        agg_dict['Taggd DSO Collection'] = 'sum'
+    if 'Taggd Collection Rev' in df_filtered.columns:
+        agg_dict['Taggd Collection Rev'] = 'sum'
     if 'Actual Headcount' in df_filtered.columns:
         agg_dict['Actual Headcount'] = 'mean'
     if 'Approved Headcount' in df_filtered.columns:
@@ -1849,8 +2099,8 @@ def show_main_dashboard():
         fig6 = go.Figure()
         if 'Taggd Pending Payment' in monthly_data.columns:
             fig6.add_trace(go.Scatter(name='Pending Payment', x=monthly_data['Month'], y=monthly_data['Taggd Pending Payment'], mode='lines+markers', line=dict(color='#667eea', width=3)))
-        if 'Taggd DSO Collection' in monthly_data.columns:
-            fig6.add_trace(go.Scatter(name='Collection', x=monthly_data['Month'], y=monthly_data['Taggd DSO Collection'], mode='lines+markers', line=dict(color='#764ba2', width=3)))
+        if 'Taggd Collection Rev' in monthly_data.columns:
+            fig6.add_trace(go.Scatter(name='Collection', x=monthly_data['Month'], y=monthly_data['Taggd Collection Rev'], mode='lines+markers', line=dict(color='#764ba2', width=3)))
         fig6.update_layout(height=400, hovermode='x unified', yaxis_title='Amount (₹L)', showlegend=True)
         st.plotly_chart(fig6, use_container_width=True)
     
@@ -1954,7 +2204,7 @@ def sidebar_navigation():
     
     page = st.sidebar.radio(
         "Select Page",
-        ['🏠 Dashboard', '🧮 Calculator', '📚 User Guide', '🔮 Forecasting', '💬 Suggestions'],
+        ['🏠 Dashboard', '🤖 AI Assistant', '🧮 Calculator', '📚 User Guide', '🔮 Forecasting', '💬 Suggestions'],
         key="navigation"
     )
     
@@ -1991,6 +2241,9 @@ def main():
     # Show selected page
     if page == '🏠 Dashboard':
         show_main_dashboard()
+    
+    elif page == '🤖 AI Assistant':
+        show_ai_chatbot(df)
     
     elif page == '🧮 Calculator':
         show_calculator_page()
