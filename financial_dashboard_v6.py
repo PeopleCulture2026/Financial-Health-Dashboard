@@ -114,6 +114,56 @@ COLOR_PALETTES = {
         'text': '#004D40',
         'color_circle': '#26A69A'
     }
+,    'Navy Steel': {
+        'name': 'Navy Steel 🔷',
+        'bg': '#E8EEF4',
+        'primary': '#254873',
+        'secondary': '#3D6A9B',
+        'accent': '#5A8BC3',
+        'card_bg': 'linear-gradient(135deg, #3D6A9B 0%, #254873 100%)',
+        'text': '#1A3A5C',
+        'color_circle': '#254873'
+    },
+    'Terracotta': {
+        'name': 'Terracotta 🏺',
+        'bg': '#FFF0ED',
+        'primary': '#A43519',
+        'secondary': '#C65438',
+        'accent': '#E87556',
+        'card_bg': 'linear-gradient(135deg, #C65438 0%, #A43519 100%)',
+        'text': '#6B2411',
+        'color_circle': '#A43519'
+    },
+    'Coral Flame': {
+        'name': 'Coral Flame 🔥',
+        'bg': '#FFEBE8',
+        'primary': '#E74B23',
+        'secondary': '#F56B45',
+        'accent': '#FF8A67',
+        'card_bg': 'linear-gradient(135deg, #F56B45 0%, #E74B23 100%)',
+        'text': '#992F14',
+        'color_circle': '#E74B23'
+    },
+    'Carbon Black': {
+        'name': 'Carbon Black ⬛',
+        'bg': '#F5F5F5',
+        'primary': '#202020',
+        'secondary': '#404040',
+        'accent': '#606060',
+        'card_bg': 'linear-gradient(135deg, #404040 0%, #202020 100%)',
+        'text': '#101010',
+        'color_circle': '#202020'
+    },
+    'Jade Green': {
+        'name': 'Jade Green 🟢',
+        'bg': '#E6F7F5',
+        'primary': '#027362',
+        'secondary': '#039680',
+        'accent': '#04B99E',
+        'card_bg': 'linear-gradient(135deg, #039680 0%, #027362 100%)',
+        'text': '#014D43',
+        'color_circle': '#027362'
+    }
 }
 
 if 'color_theme' not in st.session_state:
@@ -122,6 +172,9 @@ if 'chat_history' not in st.session_state:
     st.session_state.chat_history = []
 if 'voice_enabled' not in st.session_state:
     st.session_state.voice_enabled = False
+if 'main_bg_color' not in st.session_state:
+    st.session_state.main_bg_color = None
+
 
 # Page configuration
 st.set_page_config(
@@ -178,14 +231,38 @@ for idx, theme_name in enumerate(theme_names):
 
 st.sidebar.markdown(f"**Current Theme:** {COLOR_PALETTES[st.session_state.color_theme]['name']}")
 
+# Main Page Background Color Option
+st.sidebar.markdown("---")
+st.sidebar.markdown("## 🎨 Main Page Background")
+bg_option = st.sidebar.radio(
+    "Choose Background:",
+    ["Theme Default", "White", "Light Gray", "Cream", "Custom"],
+    key="bg_option"
+)
+
+if bg_option == "Custom":
+    custom_bg = st.sidebar.color_picker("Pick a color:", "#FFFFFF", key="custom_bg_picker")
+    st.session_state.main_bg_color = custom_bg
+elif bg_option == "White":
+    st.session_state.main_bg_color = "#FFFFFF"
+elif bg_option == "Light Gray":
+    st.session_state.main_bg_color = "#F5F5F5"
+elif bg_option == "Cream":
+    st.session_state.main_bg_color = "#FFF8DC"
+else:
+    st.session_state.main_bg_color = None
+
 theme = COLOR_PALETTES[st.session_state.color_theme]
+
+# Determine background color
+main_bg = st.session_state.main_bg_color if st.session_state.main_bg_color else theme['bg']
 
 # Apply Theme CSS with Mobile Support
 st.markdown(f"""
 <style>
     /* Base Theme Colors */
     .main {{ 
-        background-color: {theme['bg']}; 
+        background-color: {main_bg}; 
     }}
     .stApp {{ 
         color: {theme['text']}; 
@@ -886,137 +963,134 @@ def show_calculator_page():
 # User guide page
 def show_user_guide():
     st.markdown("# 📚 User Guide")
-    st.markdown("### Comprehensive guide to using the Financial Health Dashboard")
+    st.markdown("### Simple guide to using your Financial Health Card")
     
     # Quick Start
     with st.expander("🚀 Quick Start Guide", expanded=True):
         st.markdown("""
         ## Getting Started
         
-        1. **Login**: Use your credentials to access the dashboard
-        2. **Select Period**: Choose Monthly, Quarterly, YTD, or Annual view
-        3. **Apply Filters**: Filter by Region, Practice Head, Function Head, or Project
-        4. **View Metrics**: Review the 16 KPI cards and 7 charts
-        5. **Export Data**: Download CSV for further analysis
+        1. **Select Period**: Choose how you want to view your data:
+           - Monthly: See month-by-month details
+           - Quarterly: View by Q1, Q2, Q3, Q4
+           - YTD: Year-to-date summary
+           - Annually: Full year view
         
-        ### First Time Access
-        - Windows/Linux: Press `Ctrl + Shift + R` to hard refresh
-        - Mac: Press `Cmd + Shift + R` to hard refresh
+        2. **Apply Filters**: Narrow down your view:
+           - Select specific months
+           - Filter by Region
+           - Choose Practice Head
+           - Select Function Head
+           - Pick specific projects
+        
+        3. **View Your Data**: Dashboard shows key business metrics in colorful cards
+        
+        4. **Change Colors**: Click on any color circle at the top to change theme
+        
+        5. **Export Data**: Download your data as CSV for reports
         """)
     
     # Dashboard Features
-    with st.expander("📊 Dashboard Features"):
+    with st.expander("📊 Understanding Your Dashboard"):
         st.markdown("""
-        ## Main Dashboard
+        ## What You See on the Dashboard
         
-        ### KPI Cards (16)
-        1. **Revenue (Actual)** - Current actual revenue with Budget comparison
-        2. **CM% (Actual)** - Contribution margin percentage
-        3. **Forecast Accuracy (Revenue)** - How accurate are forecasts
-        4. **Forecast Accuracy (CM)** - CM forecast accuracy
-        5. **Revenue Productivity** - Revenue per person
-        6. **Taggd Productivity** - Team productivity metric
-        7. **Taggd Source** - Source efficiency percentage
-        8. **Headcount** - Actual vs Approved comparison
-        9. **Unbilled** - Outstanding unbilled work
-        10. **Pending Payment** - Collections due
-        11. **Revenue Collection** - Actual collections
-        12. **Avg Monthly Unbilled** - Average per month
+        ### Key Business Metrics (Cards)
+        The dashboard shows important business numbers in colorful cards:
         
-        ### RAG Indicators
-        - 🟢 **Green**: Performance >+5% (excellent)
-        - 🟡 **Amber**: Performance -5% to +5% (monitor)
-        - 🔴 **Red**: Performance <-5% (needs attention)
+        1. **Revenue** - How much money the business is earning
+        2. **CM%** - Profit margin (how much profit per rupee earned)
+        3. **Productivity** - How much each team member contributes
+        4. **Headcount** - Number of people in the team
+        5. **Unbilled** - Work done but not yet invoiced
+        6. **Pending Payment** - Money customers owe us
+        7. **Collection** - Money actually received
+        8. **PPC** - Cost per person per month
         
-        ### Charts (7)
-        1. Revenue: Budget vs Forecast vs Actual
-        2. CM%: Budget vs Forecast vs Actual
-        3. Revenue Forecast (Next 3 months)
-        4. CM Forecast (Next 3 months)
-        5. Top N Projects
-        6. Productivity Speed
-        7. Data Table
+        ### Color Signals
+        Cards change color to show performance:
+        - 🟢 **Green**: Doing great! Performance is excellent
+        - 🟡 **Yellow**: Okay, keep an eye on it
+        - 🔴 **Red**: Needs attention immediately
+        
+        ### Charts
+        Visual graphs show trends over time:
+        - Revenue trends
+        - Profit margins
+        - Team productivity
+        - Top performing projects
         """)
     
     # Calculator Guide
-    with st.expander("🧮 Calculator Guide"):
+    with st.expander("🧮 Using the Calculator"):
         st.markdown("""
-        ## KPI Calculator
+        ## Simple Business Calculator
         
-        ### Input Fields
-        - **Revenue (₹L)**: Enter total revenue in Lakhs
-        - **Contribution Margin (₹L)**: Enter CM in Lakhs
-        - **Headcount**: Number of employees
-        - **Revenue Productivity**: Revenue per person
-        - **Unbilled (₹L)**: Unbilled amount
-        - **Pending Payment (₹L)**: Pending collections
-        - **Days in Period**: Number of days
+        ### What Can You Calculate?
+        - **Profit Margin (CM%)** - Your profit percentage
+        - **Revenue per Person** - How much each employee generates
+        - **Unbilled Percentage** - How much work is pending billing
+        - **Days Sales Outstanding (DSO)** - How long it takes to get paid
         
-        ### Calculated Metrics
-        1. **CM%**: (CM / Revenue) × 100
-        2. **Revenue Productivity**: Revenue / Headcount
-        3. **Unbilled %**: (Unbilled / Revenue) × 100
-        4. **DSO**: (Pending / Revenue) × Days
+        ### How to Use
+        1. Go to Calculator page from menu
+        2. Enter your numbers:
+           - Revenue amount
+           - Profit amount
+           - Number of employees
+           - Unbilled work
+           - Pending payments
+        3. Calculator shows results instantly
         
-        ### Headcount Prediction
-        - Input target revenue and productivity
-        - System predicts required headcount
-        - Shows hiring/redundancy needs
-        - Scenario analysis with productivity changes
+        ### Headcount Planning
+        - Set your revenue target
+        - Enter expected productivity
+        - See how many people you need to hire
         """)
     
     # Forecasting Guide
-    with st.expander("🔮 Forecasting & Prediction"):
+    with st.expander("🔮 Future Predictions"):
         st.markdown("""
-        ## AI-Powered Forecasting
+        ## Looking Ahead - What's Coming Next?
         
         ### Revenue Forecast
-        - Uses Linear Regression model
-        - Based on last 12 months actuals
-        - Predicts next 12 months (FY'27)
-        - Shows confidence intervals
+        - Predicts future revenue based on past performance
+        - Shows what to expect in coming months
+        - Helps in business planning
         
-        ### CM Forecast
-        - Forecasts contribution margin
-        - Tracks margin trends
-        - Predicts profitability
-        
-        ### Productivity Speed
-        - Shows % of target achieved
-        - Estimates time to target
-        - Gap analysis
+        ### Profit Forecast
+        - Estimates future profits
+        - Tracks profit trends
         
         ### How to Use
-        1. Navigate to "Prediction & Forecasting" in sidebar
-        2. Select forecast type (Revenue/CM/Both)
-        3. Adjust forecast horizon (3-12 months)
-        4. View charts and insights
-        5. Download forecast data
+        1. Click on "Forecasting" in menu
+        2. Choose what you want to predict (Revenue or Profit)
+        3. Select how many months ahead to see
+        4. View predictions in charts
+        5. Download forecast for your records
         """)
     
     # Chatbot Guide
-    with st.expander("💬 AI Chatbot Guide"):
+    with st.expander("💬 Ask Questions to AI Assistant"):
         st.markdown("""
-        ## Using the AI Assistant
+        ## Chat with Your Dashboard
         
-        ### Sample Questions
+        ### What Can You Ask?
         - "What is the total revenue?"
-        - "Show me CM%"
-        - "Top 5 projects by revenue"
-        - "What is the average headcount?"
-        - "How much is unbilled?"
-        - "What is the DSO?"
+        - "Show me profit percentage"
+        - "Which are top 5 projects?"
+        - "How many people in the team?"
+        - "How much is pending for billing?"
         
-        ### Features
-        - Natural language understanding
-        - Context-aware responses
-        - Chat history (last 5 conversations)
-        - Data-driven answers
+        ### Voice Questions 🎤
+        - Turn on microphone icon
+        - Speak your question
+        - Get instant answers
         
-        ### Tips
-        - Be specific in your questions
-        - Use keywords like "total", "average", "top"
-        - Refer to metrics by name
+        ### Tips for Better Answers
+        - Ask simple, clear questions
+        - Use words like "total", "show me", "what is"
+        - Questions are saved in chat history
         """)
     
     # Admin Features - Removed authentication, this section is now available to all
@@ -1037,29 +1111,33 @@ def show_user_guide():
     #     """)
 
     # Troubleshooting
-    with st.expander("🔧 Troubleshooting"):
+    with st.expander("🔧 Need Help?"):
         st.markdown("""
-        ## Common Issues
+        ## Common Questions
         
-        ### Dashboard Not Loading
-        - Hard refresh browser (Ctrl+Shift+R or Cmd+Shift+R)
+        ### Page Not Loading?
+        - Refresh your browser (F5)
+        - Check your internet connection
+        - Try a different browser (Chrome works best)
+        
+        ### Numbers Not Showing?
+        - Make sure you uploaded the Excel file
+        - Check if all filters are selected
+        - Try clicking "All" in filters
+        
+        ### Charts Not Appearing?
+        - Select different months
+        - Refresh the page
         - Clear browser cache
-        - Check internet connection
         
-        ### Data Not Updating
-        - Re-upload Excel file
-        - Verify file format (.xlsx)
-        - Check all 16 sheets exist
+        ### Colors Look Different?
+        - Click on color circles at top to change theme
+        - Choose your favorite color scheme
         
-        ### Charts Not Rendering
-        - Change filter selection
-        - Refresh page
-        - Try different browser
-        
-        ### Login Issues
-        - Verify username/password
-        - Contact admin for password reset
-        - Check account status
+        ### Need More Help?
+        - Ask AI Chatbot your question
+        - Check if data is uploaded correctly
+        - Contact your dashboard administrator
         """)
 
 # Forecasting page
@@ -1333,14 +1411,39 @@ def show_main_dashboard():
         index=0
     )
     
+    # Quarterly selection dropdown
+    selected_quarter = None
+    if period == 'Quarterly':
+        selected_quarter = st.sidebar.selectbox(
+            "📊 Select Quarter",
+            ['All Quarters', 'Q1 (Apr-Jun)', 'Q2 (Jul-Sep)', 'Q3 (Oct-Dec)', 'Q4 (Jan-Mar)'],
+            index=0,
+            help="Choose a specific quarter or view all"
+        )
+    
     month_cols = [col for col in first_sheet.columns if "'" in str(col) and 'Total' not in str(col)]
     month_order = ["Apr'25", "May'25", "Jun'25", "Jul'25", "Aug'25", "Sep'25", 
                    "Oct'25", "Nov'25", "Dec'25", "Jan'26", "Feb'26", "Mar'26"]
     
+    # Auto-select months based on quarter if Quarterly view
+    if period == 'Quarterly' and selected_quarter != 'All Quarters':
+        if selected_quarter == 'Q1 (Apr-Jun)':
+            default_months = ["Apr'25", "May'25", "Jun'25"]
+        elif selected_quarter == 'Q2 (Jul-Sep)':
+            default_months = ["Jul'25", "Aug'25", "Sep'25"]
+        elif selected_quarter == 'Q3 (Oct-Dec)':
+            default_months = ["Oct'25", "Nov'25", "Dec'25"]
+        elif selected_quarter == 'Q4 (Jan-Mar)':
+            default_months = ["Jan'26", "Feb'26", "Mar'26"]
+        else:
+            default_months = month_order
+    else:
+        default_months = month_order
+    
     selected_months = st.sidebar.multiselect(
         "📆 Select Months",
         options=month_order,
-        default=month_order,
+        default=default_months,
         help="Select one or more months"
     )
     
@@ -1486,11 +1589,12 @@ def show_main_dashboard():
         # PPC (Average)
         metrics['ppc_avg'] = safe_column_mean(df, 'PPC Actual')
         
-        # Headcount (Average & Sum)
-        metrics['actual_hc_avg'] = safe_column_mean(df, 'Actual Headcount')
+        # Headcount (Sum for Monthly/Quarterly/Annual - as per requirement)
         metrics['actual_hc_sum'] = safe_column_sum(df, 'Actual Headcount')
-        metrics['approved_hc_avg'] = safe_column_mean(df, 'Approved Headcount')
         metrics['approved_hc_sum'] = safe_column_sum(df, 'Approved Headcount')
+        # Average only for display purposes
+        metrics['actual_hc_avg'] = safe_column_mean(df, 'Actual Headcount')
+        metrics['approved_hc_avg'] = safe_column_mean(df, 'Approved Headcount')
         
         # Derived KPIs
         # CM%
@@ -1502,16 +1606,16 @@ def show_main_dashboard():
         metrics['rev_variance_pct'] = ((metrics['rev_actual_sum'] - metrics['rev_budget_sum']) / metrics['rev_budget_sum'] * 100) if metrics['rev_budget_sum'] != 0 else 0
         metrics['cm_variance_pct'] = ((metrics['cm_actual_sum'] - metrics['cm_budget_sum']) / metrics['cm_budget_sum'] * 100) if metrics['cm_budget_sum'] != 0 else 0
         metrics['prod_variance_pct'] = ((metrics['rev_actual_prod_avg'] - metrics['rev_target_prod_avg']) / metrics['rev_target_prod_avg'] * 100) if metrics['rev_target_prod_avg'] != 0 else 0
-        metrics['hc_variance_pct'] = ((metrics['actual_hc_avg'] - metrics['approved_hc_avg']) / metrics['approved_hc_avg'] * 100) if metrics['approved_hc_avg'] != 0 else 0
+        # Headcount variance based on SUM (not average) as requested
+        metrics['hc_variance_pct'] = ((metrics['actual_hc_sum'] - metrics['approved_hc_sum']) / metrics['approved_hc_sum'] * 100) if metrics['approved_hc_sum'] != 0 else 0
         
         # Growth % (Forecast vs Budget)
         metrics['rev_growth_pct'] = ((metrics['rev_forecast_sum'] - metrics['rev_budget_sum']) / metrics['rev_budget_sum'] * 100) if metrics['rev_budget_sum'] != 0 else 0
         metrics['cm_growth_pct'] = ((metrics['cm_forecast_sum'] - metrics['cm_budget_sum']) / metrics['cm_budget_sum'] * 100) if metrics['cm_budget_sum'] != 0 else 0
         
-        # Ratios
+        # Ratios (removed PPC as % of revenue as requested)
         metrics['unbilled_pct'] = (metrics['unbilled_sum'] / metrics['rev_actual_sum'] * 100) if metrics['rev_actual_sum'] != 0 else 0
         metrics['collection_ratio'] = (metrics['collection_sum'] / metrics['rev_actual_sum'] * 100) if metrics['rev_actual_sum'] != 0 else 0
-        metrics['ppc_revenue_ratio'] = (metrics['ppc_avg'] / metrics['rev_actual_sum'] * 100) if metrics['rev_actual_sum'] != 0 else 0
         
         return metrics
     
@@ -1668,7 +1772,7 @@ def show_main_dashboard():
         <div class="metric-card">
             <div class="metric-title">💼 PPC (Per Position Cost)</div>
             <div class="metric-value">₹{format_number(metrics['ppc_avg'])}</div>
-            <div class="metric-delta">{format_percentage(metrics['ppc_revenue_ratio'])} of Revenue</div>
+            <div class="metric-delta">Average PPC per Month</div>
         </div>
         """, unsafe_allow_html=True)
     
@@ -1886,7 +1990,7 @@ def show_main_dashboard():
     
     # Row 4: PPC (Per Position Cost) Metrics
     st.markdown("### 💼 PPC (Per Position Cost) Metrics")
-    col1, col2, col3, col4 = st.columns(4)
+    col1, col2, col3 = st.columns(3)
     
     with col1:
         st.markdown(f"""
@@ -1909,17 +2013,6 @@ def show_main_dashboard():
         """, unsafe_allow_html=True)
     
     with col3:
-        rag_status, rag_symbol = get_rag_status(ppc_as_pct_of_revenue, positive_is_good=False)
-        card_class = f"metric-card-{rag_status}" if ppc_as_pct_of_revenue > 30 else "metric-card"
-        st.markdown(f"""
-        <div class="{card_class}">
-            <div class="metric-title">📊 PPC as % of Revenue {rag_symbol}</div>
-            <div class="metric-value">{format_percentage(ppc_as_pct_of_revenue)}</div>
-            <div class="metric-delta">Cost-to-Revenue Ratio</div>
-        </div>
-        """, unsafe_allow_html=True)
-    
-    with col4:
         rag_status, rag_symbol = get_rag_status(ppc_efficiency, positive_is_good=True)
         card_class = f"metric-card-{rag_status}" if ppc_efficiency < 3 else "metric-card"
         st.markdown(f"""
@@ -2106,36 +2199,18 @@ def show_main_dashboard():
     
     # PPC Trend Chart (if PPC data exists)
     if 'PPC Actual' in monthly_data.columns:
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            st.markdown("### 💼 PPC (Per Position Cost) Trend")
-            fig_ppc = go.Figure()
-            fig_ppc.add_trace(go.Scatter(
-                name='PPC Actual', 
-                x=monthly_data['Month'], 
-                y=monthly_data['PPC Actual'], 
-                mode='lines+markers', 
-                line=dict(color='#e91e63', width=3),
-                fill='tonexty'
-            ))
-            fig_ppc.update_layout(height=400, hovermode='x unified', yaxis_title='PPC (₹L)', showlegend=True)
-            st.plotly_chart(fig_ppc, use_container_width=True)
-        
-        with col2:
-            st.markdown("### 📊 PPC as % of Revenue")
-            # Calculate PPC as % of Revenue for each month
-            if ' Taggd Rev Actual' in monthly_data.columns:
-                monthly_data['PPC_pct'] = (monthly_data['PPC Actual'] / monthly_data[' Taggd Rev Actual'] * 100).fillna(0)
-                fig_ppc_pct = go.Figure()
-                fig_ppc_pct.add_trace(go.Bar(
-                    name='PPC %', 
-                    x=monthly_data['Month'], 
-                    y=monthly_data['PPC_pct'], 
-                    marker_color='#e91e63'
-                ))
-                fig_ppc_pct.update_layout(height=400, hovermode='x unified', yaxis_title='PPC % of Revenue', showlegend=True)
-                st.plotly_chart(fig_ppc_pct, use_container_width=True)
+        st.markdown("### 💼 PPC (Per Position Cost) Trend")
+        fig_ppc = go.Figure()
+        fig_ppc.add_trace(go.Scatter(
+            name='PPC Actual', 
+            x=monthly_data['Month'], 
+            y=monthly_data['PPC Actual'], 
+            mode='lines+markers', 
+            line=dict(color='#e91e63', width=3),
+            fill='tonexty'
+        ))
+        fig_ppc.update_layout(height=400, hovermode='x unified', yaxis_title='PPC (₹L)', showlegend=True)
+        st.plotly_chart(fig_ppc, use_container_width=True)
     
     st.markdown(f"## 🏆 Top {top_n} Projects by Revenue")
     
