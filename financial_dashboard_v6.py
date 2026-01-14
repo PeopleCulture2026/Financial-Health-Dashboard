@@ -769,33 +769,23 @@ def show_user_guide():
         - Refer to metrics by name
         """)
     
-    # Admin Features
-    if check_permission('admin'):
-        with st.expander("👨‍💼 Admin Features"):
-            st.markdown("""
-            ## Admin-Only Features
-            
-            ### User Management
-            - View login history
-            - Manage user roles
-            - Add/remove users
-            
-            ### Data Management
-            - Upload new data files
-            - Edit existing data
-            - Export full database
-            
-            ### Settings
-            - Configure RAG thresholds
-            - Customize dashboard layout
-            - Set up email alerts
-            
-            ### Audit Trail
-            - View all user activities
-            - Track data changes
-            - Generate audit reports
-            """)
-    
+    # Admin Features - Removed authentication, this section is now available to all
+    # with st.expander("👨‍💼 Admin Features"):
+    #     st.markdown("""
+    #     ## Admin Features (Previously Admin-Only)
+    #     
+    #     ### User Management
+    #     - No longer requires authentication
+    #     - All users have full access
+    #     
+    #     ### Data Management
+    #     - Upload new data files via sidebar
+    #     - Export data via Export section
+    #     
+    #     ### Settings
+    #     - Use sidebar filters for customization
+    #     """)
+
     # Troubleshooting
     with st.expander("🔧 Troubleshooting"):
         st.markdown("""
@@ -1180,6 +1170,280 @@ def show_main_dashboard():
     if df_filtered.empty:
         st.warning("No data available for the selected filters.")
         return
+    
+    # ==================== COMPREHENSIVE METRICS SUMMARY ====================
+    st.markdown(f"## 📊 Comprehensive Metrics Summary - {period} View")
+    st.markdown("---")
+    
+    # Helper function to calculate period-based aggregations
+    def calculate_period_metrics(df, period_type):
+        """Calculate metrics based on period type"""
+        if period_type == 'Monthly':
+            group_col = 'Month'
+            period_data = df.groupby(group_col)
+        elif period_type == 'Quarterly':
+            group_col = 'Quarter'
+            period_data = df.groupby(group_col)
+        elif period_type == 'YTD':
+            # YTD = All data up to current point
+            group_col = None
+            period_data = None
+        else:  # Annual
+            group_col = None
+            period_data = None
+        
+        metrics = {}
+        
+        # Revenue Metrics (Sum)
+        metrics['rev_budget_sum'] = safe_column_sum(df, 'Taggd Rev Budget')
+        metrics['rev_forecast_sum'] = safe_column_sum(df, 'Taggd Rev Forecast')
+        metrics['rev_actual_sum'] = safe_column_sum(df, ' Taggd Rev Actual')
+        
+        # CM Metrics (Sum)
+        metrics['cm_budget_sum'] = safe_column_sum(df, 'Taggd CM Budget')
+        metrics['cm_forecast_sum'] = safe_column_sum(df, 'Taggd Forecast CM')
+        metrics['cm_actual_sum'] = safe_column_sum(df, 'Taggd CM Actual')
+        
+        # Productivity Metrics (Average)
+        metrics['rev_target_prod_avg'] = safe_column_mean(df, 'Rev Target Productivity')
+        metrics['rev_actual_prod_avg'] = safe_column_mean(df, 'Revenue Productivity Actual')
+        metrics['taggd_prod_joiner_avg'] = safe_column_mean(df, 'Taggd Productivity Joiner')
+        
+        # Source (Average %)
+        metrics['taggd_source_avg'] = safe_column_mean(df, 'Taggd Source') * 100
+        
+        # Unbilled (Sum & Average)
+        metrics['unbilled_sum'] = safe_column_sum(df, 'Taggd Unbilled')
+        if period_data is not None and 'Taggd Unbilled' in df.columns:
+            metrics['unbilled_avg'] = period_data['Taggd Unbilled'].sum().mean()
+        else:
+            metrics['unbilled_avg'] = metrics['unbilled_sum']
+        
+        # Pending Payment (Sum & Average)
+        metrics['pending_sum'] = safe_column_sum(df, 'Taggd Pending Payment')
+        if period_data is not None and 'Taggd Pending Payment' in df.columns:
+            metrics['pending_avg'] = period_data['Taggd Pending Payment'].sum().mean()
+        else:
+            metrics['pending_avg'] = metrics['pending_sum']
+        
+        # Collection (Sum & Average)
+        metrics['collection_sum'] = safe_column_sum(df, 'Taggd DSO Collection')
+        if period_data is not None and 'Taggd DSO Collection' in df.columns:
+            metrics['collection_avg'] = period_data['Taggd DSO Collection'].sum().mean()
+        else:
+            metrics['collection_avg'] = metrics['collection_sum']
+        
+        # PPC (Average)
+        metrics['ppc_avg'] = safe_column_mean(df, 'PPC Actual')
+        
+        # Headcount (Average & Sum)
+        metrics['actual_hc_avg'] = safe_column_mean(df, 'Actual Headcount')
+        metrics['actual_hc_sum'] = safe_column_sum(df, 'Actual Headcount')
+        metrics['approved_hc_avg'] = safe_column_mean(df, 'Approved Headcount')
+        metrics['approved_hc_sum'] = safe_column_sum(df, 'Approved Headcount')
+        
+        # Derived KPIs
+        # CM%
+        metrics['cm_pct_budget'] = calculate_cm_percentage(metrics['rev_budget_sum'], metrics['cm_budget_sum'])
+        metrics['cm_pct_forecast'] = calculate_cm_percentage(metrics['rev_forecast_sum'], metrics['cm_forecast_sum'])
+        metrics['cm_pct_actual'] = calculate_cm_percentage(metrics['rev_actual_sum'], metrics['cm_actual_sum'])
+        
+        # Variance %
+        metrics['rev_variance_pct'] = ((metrics['rev_actual_sum'] - metrics['rev_budget_sum']) / metrics['rev_budget_sum'] * 100) if metrics['rev_budget_sum'] != 0 else 0
+        metrics['cm_variance_pct'] = ((metrics['cm_actual_sum'] - metrics['cm_budget_sum']) / metrics['cm_budget_sum'] * 100) if metrics['cm_budget_sum'] != 0 else 0
+        metrics['prod_variance_pct'] = ((metrics['rev_actual_prod_avg'] - metrics['rev_target_prod_avg']) / metrics['rev_target_prod_avg'] * 100) if metrics['rev_target_prod_avg'] != 0 else 0
+        metrics['hc_variance_pct'] = ((metrics['actual_hc_avg'] - metrics['approved_hc_avg']) / metrics['approved_hc_avg'] * 100) if metrics['approved_hc_avg'] != 0 else 0
+        
+        # Growth % (Forecast vs Budget)
+        metrics['rev_growth_pct'] = ((metrics['rev_forecast_sum'] - metrics['rev_budget_sum']) / metrics['rev_budget_sum'] * 100) if metrics['rev_budget_sum'] != 0 else 0
+        metrics['cm_growth_pct'] = ((metrics['cm_forecast_sum'] - metrics['cm_budget_sum']) / metrics['cm_budget_sum'] * 100) if metrics['cm_budget_sum'] != 0 else 0
+        
+        # Ratios
+        metrics['unbilled_pct'] = (metrics['unbilled_sum'] / metrics['rev_actual_sum'] * 100) if metrics['rev_actual_sum'] != 0 else 0
+        metrics['collection_ratio'] = (metrics['collection_sum'] / metrics['rev_actual_sum'] * 100) if metrics['rev_actual_sum'] != 0 else 0
+        metrics['ppc_revenue_ratio'] = (metrics['ppc_avg'] / metrics['rev_actual_sum'] * 100) if metrics['rev_actual_sum'] != 0 else 0
+        
+        return metrics
+    
+    # Calculate metrics for selected period
+    metrics = calculate_period_metrics(df_filtered, period)
+    
+    # Display Metrics in organized sections
+    st.markdown("### 💰 Revenue Metrics")
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">📊 Rev Budget</div>
+            <div class="metric-value">{format_currency(metrics['rev_budget_sum'])}</div>
+            <div class="metric-delta">{period} Total</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">📈 Rev Forecast</div>
+            <div class="metric-value">{format_currency(metrics['rev_forecast_sum'])}</div>
+            <div class="metric-delta">Growth: {metrics['rev_growth_pct']:+.1f}% vs Budget</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col3:
+        rag_status, rag_symbol = get_rag_status(metrics['rev_variance_pct'], positive_is_good=True)
+        card_class = f"metric-card-{rag_status}" if metrics['rev_variance_pct'] < 0 else "metric-card"
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">💰 Rev Actual {rag_symbol}</div>
+            <div class="metric-value">{format_currency(metrics['rev_actual_sum'])}</div>
+            <div class="metric-delta">Variance: {metrics['rev_variance_pct']:+.1f}% vs Budget</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown("### 📊 Contribution Margin Metrics")
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">📊 CM Budget</div>
+            <div class="metric-value">{format_currency(metrics['cm_budget_sum'])}</div>
+            <div class="metric-delta">CM%: {format_percentage(metrics['cm_pct_budget'])}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">📈 CM Forecast</div>
+            <div class="metric-value">{format_currency(metrics['cm_forecast_sum'])}</div>
+            <div class="metric-delta">CM%: {format_percentage(metrics['cm_pct_forecast'])} | Growth: {metrics['cm_growth_pct']:+.1f}%</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col3:
+        rag_status, rag_symbol = get_rag_status(metrics['cm_variance_pct'], positive_is_good=True)
+        card_class = f"metric-card-{rag_status}" if metrics['cm_variance_pct'] < 0 else "metric-card"
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">💰 CM Actual {rag_symbol}</div>
+            <div class="metric-value">{format_currency(metrics['cm_actual_sum'])}</div>
+            <div class="metric-delta">CM%: {format_percentage(metrics['cm_pct_actual'])} | Variance: {metrics['cm_variance_pct']:+.1f}%</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown("### ⚡ Productivity & Operational Metrics")
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">🎯 Target Productivity</div>
+            <div class="metric-value">{format_currency(metrics['rev_target_prod_avg'])}</div>
+            <div class="metric-delta">Average Target</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        rag_status, rag_symbol = get_rag_status(metrics['prod_variance_pct'], positive_is_good=True)
+        card_class = f"metric-card-{rag_status}" if metrics['prod_variance_pct'] < 0 else "metric-card"
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">⚡ Actual Productivity {rag_symbol}</div>
+            <div class="metric-value">{format_currency(metrics['rev_actual_prod_avg'])}</div>
+            <div class="metric-delta">Variance: {metrics['prod_variance_pct']:+.1f}% vs Target</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col3:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">👥 Taggd Productivity</div>
+            <div class="metric-value">{format_number(metrics['taggd_prod_joiner_avg'])}</div>
+            <div class="metric-delta">Average Joiner Count</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col4:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">📈 Taggd Source</div>
+            <div class="metric-value">{format_percentage(metrics['taggd_source_avg'])}</div>
+            <div class="metric-delta">Average Source %</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown("### 💵 Financial Health Metrics")
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        rag_status, rag_symbol = get_rag_status(metrics['unbilled_pct'], positive_is_good=False)
+        card_class = f"metric-card-{rag_status}" if metrics['unbilled_pct'] > 15 else "metric-card"
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">📋 Unbilled {rag_symbol}</div>
+            <div class="metric-value">{format_currency(metrics['unbilled_sum'])}</div>
+            <div class="metric-delta">Avg: {format_currency(metrics['unbilled_avg'])} | {format_percentage(metrics['unbilled_pct'])} of Rev</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">💵 Pending Payment</div>
+            <div class="metric-value">{format_currency(metrics['pending_sum'])}</div>
+            <div class="metric-delta">Avg: {format_currency(metrics['pending_avg'])} per period</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col3:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">💰 Collection</div>
+            <div class="metric-value">{format_currency(metrics['collection_sum'])}</div>
+            <div class="metric-delta">Avg: {format_currency(metrics['collection_avg'])} | {format_percentage(metrics['collection_ratio'])} of Rev</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown("### 👥 Headcount & Cost Metrics")
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">💼 PPC (Per Position Cost)</div>
+            <div class="metric-value">₹{format_number(metrics['ppc_avg'])}</div>
+            <div class="metric-delta">{format_percentage(metrics['ppc_revenue_ratio'])} of Revenue</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        rag_status, rag_symbol = get_rag_status(metrics['hc_variance_pct'], positive_is_good=False)
+        card_class = f"metric-card-{rag_status}" if abs(metrics['hc_variance_pct']) > 5 else "metric-card"
+        st.markdown(f"""
+        <div class="{card_class}">
+            <div class="metric-title">👤 Actual Headcount {rag_symbol}</div>
+            <div class="metric-value">{format_number(metrics['actual_hc_avg'])}</div>
+            <div class="metric-delta">Total: {format_number(metrics['actual_hc_sum'])} | Variance: {metrics['hc_variance_pct']:+.1f}%</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col3:
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">✅ Approved Headcount</div>
+            <div class="metric-value">{format_number(metrics['approved_hc_avg'])}</div>
+            <div class="metric-delta">Total: {format_number(metrics['approved_hc_sum'])}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    st.markdown("---")
+    st.markdown("## 📈 Detailed KPI Analysis")
     
     # Calculate KPIs with safe column access
     rev_budget = safe_column_sum(df_filtered, 'Taggd Rev Budget')
