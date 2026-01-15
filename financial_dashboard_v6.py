@@ -13,168 +13,13 @@ import os
 from PIL import Image
 
 # 🎨 Indian Colorful Themes - Vibrant Color Palettes
-COLOR_PALETTES = {
-    'Saffron Sunrise': {
-        'name': 'Saffron Sunrise 🌅',
-        'bg': '#FFF5E1',
-        'primary': '#FF6B35',
-        'secondary': '#FF9F1C',
-        'accent': '#FFD23F',
-        'card_bg': 'linear-gradient(135deg, #FF9F1C 0%, #FF6B35 100%)',
-        'text': '#2C1810',
-        'color_circle': '#FF6B35'
-    },
-    'Royal Peacock': {
-        'name': 'Royal Peacock 🦚',
-        'bg': '#E8F4F8',
-        'primary': '#006BA6',
-        'secondary': '#0496FF',
-        'accent': '#00C9A7',
-        'card_bg': 'linear-gradient(135deg, #0496FF 0%, #006BA6 100%)',
-        'text': '#003049',
-        'color_circle': '#0496FF'
-    },
-    'Mehendi Green': {
-        'name': 'Mehendi Green 🍃',
-        'bg': '#F0F8E8',
-        'primary': '#2D6A4F',
-        'secondary': '#40916C',
-        'accent': '#95D5B2',
-        'card_bg': 'linear-gradient(135deg, #40916C 0%, #2D6A4F 100%)',
-        'text': '#1B4332',
-        'color_circle': '#40916C'
-    },
-    'Marigold Gold': {
-        'name': 'Marigold Gold 🌼',
-        'bg': '#FFF9E6',
-        'primary': '#F77F00',
-        'secondary': '#FCBF49',
-        'accent': '#EAE2B7',
-        'card_bg': 'linear-gradient(135deg, #FCBF49 0%, #F77F00 100%)',
-        'text': '#6A4C3F',
-        'color_circle': '#FCBF49'
-    },
-    'Rangoli Rainbow': {
-        'name': 'Rangoli Rainbow 🎨',
-        'bg': '#FFF0F5',
-        'primary': '#E63946',
-        'secondary': '#F77F00',
-        'accent': '#FCBF49',
-        'card_bg': 'linear-gradient(135deg, #E63946 0%, #F77F00 50%, #FCBF49 100%)',
-        'text': '#1D3557',
-        'color_circle': '#E63946'
-    },
-    'Lotus Pink': {
-        'name': 'Lotus Pink 🌸',
-        'bg': '#FCE4EC',
-        'primary': '#D81B60',
-        'secondary': '#EC407A',
-        'accent': '#F48FB1',
-        'card_bg': 'linear-gradient(135deg, #EC407A 0%, #D81B60 100%)',
-        'text': '#880E4F',
-        'color_circle': '#EC407A'
-    },
-    'Turmeric Yellow': {
-        'name': 'Turmeric Yellow ✨',
-        'bg': '#FFFDE7',
-        'primary': '#F9A825',
-        'secondary': '#FBC02D',
-        'accent': '#FFEB3B',
-        'card_bg': 'linear-gradient(135deg, #FBC02D 0%, #F9A825 100%)',
-        'text': '#524300',
-        'color_circle': '#FBC02D'
-    },
-    'Indigo Blue': {
-        'name': 'Indigo Blue 💙',
-        'bg': '#E8EAF6',
-        'primary': '#3F51B5',
-        'secondary': '#5C6BC0',
-        'accent': '#9FA8DA',
-        'card_bg': 'linear-gradient(135deg, #5C6BC0 0%, #3F51B5 100%)',
-        'text': '#1A237E',
-        'color_circle': '#5C6BC0'
-    },
-    'Spice Red': {
-        'name': 'Spice Red 🌶️',
-        'bg': '#FFEBEE',
-        'primary': '#C62828',
-        'secondary': '#E53935',
-        'accent': '#EF5350',
-        'card_bg': 'linear-gradient(135deg, #E53935 0%, #C62828 100%)',
-        'text': '#B71C1C',
-        'color_circle': '#E53935'
-    },
-    'Emerald Green': {
-        'name': 'Emerald Green 💚',
-        'bg': '#E0F2F1',
-        'primary': '#00897B',
-        'secondary': '#26A69A',
-        'accent': '#80CBC4',
-        'card_bg': 'linear-gradient(135deg, #26A69A 0%, #00897B 100%)',
-        'text': '#004D40',
-        'color_circle': '#26A69A'
-    }
-,    'Navy Steel': {
-        'name': 'Navy Steel 🔷',
-        'bg': '#E8EEF4',
-        'primary': '#254873',
-        'secondary': '#3D6A9B',
-        'accent': '#5A8BC3',
-        'card_bg': 'linear-gradient(135deg, #3D6A9B 0%, #254873 100%)',
-        'text': '#1A3A5C',
-        'color_circle': '#254873'
-    },
-    'Terracotta': {
-        'name': 'Terracotta 🏺',
-        'bg': '#FFF0ED',
-        'primary': '#A43519',
-        'secondary': '#C65438',
-        'accent': '#E87556',
-        'card_bg': 'linear-gradient(135deg, #C65438 0%, #A43519 100%)',
-        'text': '#6B2411',
-        'color_circle': '#A43519'
-    },
-    'Coral Flame': {
-        'name': 'Coral Flame 🔥',
-        'bg': '#FFEBE8',
-        'primary': '#E74B23',
-        'secondary': '#F56B45',
-        'accent': '#FF8A67',
-        'card_bg': 'linear-gradient(135deg, #F56B45 0%, #E74B23 100%)',
-        'text': '#992F14',
-        'color_circle': '#E74B23'
-    },
-    'Carbon Black': {
-        'name': 'Carbon Black ⬛',
-        'bg': '#F5F5F5',
-        'primary': '#202020',
-        'secondary': '#404040',
-        'accent': '#606060',
-        'card_bg': 'linear-gradient(135deg, #404040 0%, #202020 100%)',
-        'text': '#101010',
-        'color_circle': '#202020'
-    },
-    'Jade Green': {
-        'name': 'Jade Green 🟢',
-        'bg': '#E6F7F5',
-        'primary': '#027362',
-        'secondary': '#039680',
-        'accent': '#04B99E',
-        'card_bg': 'linear-gradient(135deg, #039680 0%, #027362 100%)',
-        'text': '#014D43',
-        'color_circle': '#027362'
-    }
-}
-
-if 'color_theme' not in st.session_state:
-    st.session_state.color_theme = 'Saffron Sunrise'
+# Session state initialization
+if 'primary_color' not in st.session_state:
+    st.session_state.primary_color = '#667eea'  # Default blue-purple
 if 'chat_history' not in st.session_state:
     st.session_state.chat_history = []
 if 'voice_enabled' not in st.session_state:
     st.session_state.voice_enabled = False
-if 'main_bg_color' not in st.session_state:
-    st.session_state.main_bg_color = None
-
 
 # Page configuration
 st.set_page_config(
@@ -183,6 +28,21 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
+
+# 🎨 Simple Color Picker
+st.sidebar.markdown("## 🎨 Dashboard Color")
+primary_color = st.sidebar.color_picker(
+    "Pick a color for entire dashboard",
+    value=st.session_state.primary_color,
+    key="color_picker"
+)
+
+if primary_color != st.session_state.primary_color:
+    st.session_state.primary_color = primary_color
+    st.rerun()
+
+st.sidebar.markdown("---")
 
 # 🎨 Color Circle Theme Selector in Sidebar
 st.sidebar.markdown("## 🎨 Color Themes")
@@ -315,12 +175,12 @@ USERS = {
 }
 
 # Custom CSS
-st.markdown("""
+st.markdown(f"""
 <style>
     .main { background-color: #f8f9fa; }
     .metric-card {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 20px;
+        background: {primary_color};
+        padding: 12px;
         border-radius: 10px;
         box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         color: white;
@@ -334,7 +194,7 @@ st.markdown("""
     }
     .metric-card-red {
         background: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
-        padding: 20px;
+        padding: 12px;
         border-radius: 10px;
         box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         color: white;
@@ -348,7 +208,7 @@ st.markdown("""
     }
     .metric-card-amber {
         background: linear-gradient(135deg, #ffd43b 0%, #f59f00 100%);
-        padding: 20px;
+        padding: 12px;
         border-radius: 10px;
         box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         color: white;
@@ -362,7 +222,7 @@ st.markdown("""
     }
     .metric-card-green {
         background: linear-gradient(135deg, #51cf66 0%, #2b8a3e 100%);
-        padding: 20px;
+        padding: 12px;
         border-radius: 10px;
         box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         color: white;
@@ -374,17 +234,17 @@ st.markdown("""
         transform: translateY(-5px);
         box-shadow: 0 8px 15px rgba(0,0,0,0.2);
     }
-    .metric-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
-    .metric-value { font-size: 32px; font-weight: bold; margin-bottom: 5px; }
-    .metric-delta { font-size: 16px; }
-    h1 { color: #667eea !important; }
-    h2 { color: #764ba2 !important; }
-    h3 { color: #667eea !important; }
-    div[data-testid="stSidebar"] { background: linear-gradient(180deg, #667eea 0%, #764ba2 100%); }
+    .metric-title { font-size: 11px; font-weight: 600; margin-bottom: 5px; }
+    .metric-value { font-size: 22px; font-weight: bold; margin-bottom: 3px; }
+    .metric-delta { font-size: 10px; }
+    h1 { color: {primary_color} !important; font-size: 1.3rem !important; }
+    h2 { color: {primary_color} !important; font-size: 1.1rem !important; }
+    h3 { color: {primary_color} !important; font-size: 0.95rem !important; }
+    div[data-testid="stSidebar"] { background: {primary_color}; }
     div[data-testid="stSidebar"] * { color: white !important; }
     .user-guide-box {
         background: white;
-        padding: 20px;
+        padding: 12px;
         border-radius: 10px;
         box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         margin: 10px 0;
@@ -1589,12 +1449,12 @@ def show_main_dashboard():
         # PPC (Average)
         metrics['ppc_avg'] = safe_column_mean(df, 'PPC Actual')
         
-        # Headcount (Sum for Monthly/Quarterly/Annual - as per requirement)
-        metrics['actual_hc_sum'] = safe_column_sum(df, 'Actual Headcount')
-        metrics['approved_hc_sum'] = safe_column_sum(df, 'Approved Headcount')
-        # Average only for display purposes
+        # Headcount (Average - input sheet has average HC for month)
         metrics['actual_hc_avg'] = safe_column_mean(df, 'Actual Headcount')
         metrics['approved_hc_avg'] = safe_column_mean(df, 'Approved Headcount')
+        # For display - same as average
+        metrics['actual_hc_sum'] = metrics['actual_hc_avg']
+        metrics['approved_hc_sum'] = metrics['approved_hc_avg']
         
         # Derived KPIs
         # CM%
@@ -1607,7 +1467,7 @@ def show_main_dashboard():
         metrics['cm_variance_pct'] = ((metrics['cm_actual_sum'] - metrics['cm_budget_sum']) / metrics['cm_budget_sum'] * 100) if metrics['cm_budget_sum'] != 0 else 0
         metrics['prod_variance_pct'] = ((metrics['rev_actual_prod_avg'] - metrics['rev_target_prod_avg']) / metrics['rev_target_prod_avg'] * 100) if metrics['rev_target_prod_avg'] != 0 else 0
         # Headcount variance based on SUM (not average) as requested
-        metrics['hc_variance_pct'] = ((metrics['actual_hc_sum'] - metrics['approved_hc_sum']) / metrics['approved_hc_sum'] * 100) if metrics['approved_hc_sum'] != 0 else 0
+        metrics['hc_variance_pct'] = ((metrics['actual_hc_avg'] - metrics['approved_hc_avg']) / metrics['approved_hc_avg'] * 100) if metrics['approved_hc_avg'] != 0 else 0
         
         # Growth % (Forecast vs Budget)
         metrics['rev_growth_pct'] = ((metrics['rev_forecast_sum'] - metrics['rev_budget_sum']) / metrics['rev_budget_sum'] * 100) if metrics['rev_budget_sum'] != 0 else 0
@@ -2108,7 +1968,7 @@ def show_main_dashboard():
     if 'Taggd Source' in df_filtered.columns:
         agg_dict['Taggd Source'] = 'mean'
     if 'PPC Actual' in df_filtered.columns:
-        agg_dict['PPC Actual'] = 'sum'
+        agg_dict['PPC Actual'] = 'mean'
     
     monthly_data = df_filtered.groupby('Month').agg(agg_dict).reset_index()
     
