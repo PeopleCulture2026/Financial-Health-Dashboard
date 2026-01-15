@@ -38,6 +38,10 @@ primary_color = st.sidebar.color_picker(
     key="color_picker"
 )
 
+# Ensure primary_color is never None
+if not primary_color:
+    primary_color = st.session_state.primary_color
+
 if primary_color != st.session_state.primary_color:
     st.session_state.primary_color = primary_color
     st.rerun()
@@ -61,11 +65,11 @@ USERS = {
 }
 
 # Custom CSS
-st.markdown(f"""
+st.markdown("""
 <style>
     .main { background-color: #f8f9fa; }
     .metric-card {
-        background: {primary_color};
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         padding: 12px;
         border-radius: 10px;
         box-shadow: 0 4px 6px rgba(0,0,0,0.1);
@@ -107,7 +111,7 @@ st.markdown(f"""
         box-shadow: 0 8px 15px rgba(0,0,0,0.2);
     }
     .metric-card-green {
-        background: linear-gradient(135deg, #51cf66 0%, #2b8a3e 100%);
+        background: linear-gradient(135deg, #51cf66 0%, #2f9e44 100%);
         padding: 12px;
         border-radius: 10px;
         box-shadow: 0 4px 6px rgba(0,0,0,0.1);
@@ -120,23 +124,40 @@ st.markdown(f"""
         transform: translateY(-5px);
         box-shadow: 0 8px 15px rgba(0,0,0,0.2);
     }
-    .metric-title { font-size: 11px; font-weight: 600; margin-bottom: 5px; }
-    .metric-value { font-size: 22px; font-weight: bold; margin-bottom: 3px; }
-    .metric-delta { font-size: 10px; }
-    h1 { color: {primary_color} !important; font-size: 1.3rem !important; }
-    h2 { color: {primary_color} !important; font-size: 1.1rem !important; }
-    h3 { color: {primary_color} !important; font-size: 0.95rem !important; }
-    div[data-testid="stSidebar"] { background: {primary_color}; }
-    div[data-testid="stSidebar"] * { color: white !important; }
+    .metric-title {
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .metric-value {
+        font-size: 22px;
+        font-weight: 700;
+        margin: 6px 0;
+    }
+    .metric-delta {
+        font-size: 11px;
+        opacity: 0.9;
+        margin-top: 4px;
+    }
+    .stApp {
+        background-color: #f8f9fa;
+    }
+    h1, h2, h3 {
+        color: #333;
+    }
     .user-guide-box {
-        background: white;
-        padding: 12px;
-        border-radius: 10px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        background-color: #e7f3ff;
+        padding: 15px;
+        border-radius: 8px;
+        border-left: 4px solid #667eea;
         margin: 10px 0;
     }
 </style>
 """, unsafe_allow_html=True)
+
+
 
 # Authentication functions
 
