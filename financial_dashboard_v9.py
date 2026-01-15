@@ -154,6 +154,18 @@ st.markdown("""
         border-left: 4px solid #667eea;
         margin: 10px 0;
     }
+    .metric-card, .metric-card-red, .metric-card-amber, .metric-card-green {
+        cursor: pointer !important;
+    }
+    .metric-card:active {
+        transform: scale(0.98) translateY(-5px);
+    }
+    .metric-hint {
+        font-size: 10px;
+        opacity: 0.6;
+        margin-top: 6px;
+        font-style: italic;
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -747,7 +759,7 @@ def show_user_guide():
            - Select specific months
            - Filter by Region
            - Choose Practice Head
-           - Select Function Head
+           - Select Regional Head
            - Pick specific projects
         
         3. **View Your Data**: Dashboard shows key business metrics in colorful cards
@@ -1233,7 +1245,7 @@ def show_main_dashboard():
     # FH filter
     fhs = sorted(first_sheet['FH'].unique().tolist())
     selected_fh = st.sidebar.selectbox(
-        "💼 Functional Head",
+        "💼 Regional Head",
         ['All'] + fhs,
         index=0
     )
@@ -1249,8 +1261,34 @@ def show_main_dashboard():
     # Top N selector
     st.sidebar.markdown("---")
     st.sidebar.markdown("## 🏆 Top N Projects")
-    top_n = st.sidebar.slider("Number of top projects to display", min_value=5, max_value=20, value=10, step=1)
     
+    # Calculate total projects dynamically
+    if 'df' in locals() and 'Project' in df.columns:
+        total_projects = len(df['Project'].unique())
+    else:
+        total_projects = 20  # Default
+    
+    show_all_projects = st.sidebar.checkbox("📊 Show All Projects", value=False, key="show_all_projects")
+    if show_all_projects:
+        top_n = total_projects
+        st.sidebar.info(f"Showing all {total_projects} projects")
+    else:
+        top_n = st.sidebar.slider(
+            "Number of top projects",
+            min_value=1,
+            max_value=max(total_projects, 10),
+            value=min(10, total_projects),
+            step=1,
+            help=f"Select 1 to {total_projects} projects"
+        )
+    
+
+    
+    # Clear Filters Button
+    st.sidebar.markdown("---")
+    if st.sidebar.button("🔄 Clear All Filters", use_container_width=True, key="clear_filters_1"):
+        st.rerun()
+
     # Process data
     data_dict = {}
     for sheet_name, df in sheets.items():
@@ -1683,7 +1721,7 @@ def show_main_dashboard():
         st.markdown(f"""
         <div class="metric-card">
             <div class="metric-title">👥 Taggd Productivity</div>
-            <div class="metric-value">{taggd_productivity:.2f}</div>
+            <div class="metric-value">{taggd_productivity:.1f}</div>
             <div class="metric-delta">Per Resource</div>
         </div>
         """, unsafe_allow_html=True)
@@ -1841,7 +1879,14 @@ def show_main_dashboard():
     st.markdown("---")
     
     # Prepare monthly data with safe column handling
+    # Use lambda functions for mean to exclude 0/blank values
     agg_dict = {}
+    
+    # Define helper for non-zero mean
+    def non_zero_mean(series):
+        """Calculate mean excluding zeros and NaN"""
+        non_zero = series[series > 0]
+        return non_zero.mean() if len(non_zero) > 0 else 0
     
     # Required columns
     if 'Taggd Rev Budget' in df_filtered.columns:
@@ -1857,9 +1902,9 @@ def show_main_dashboard():
     if 'Taggd CM Actual' in df_filtered.columns:
         agg_dict['Taggd CM Actual'] = 'sum'
     if 'Revenue Productivity Actual' in df_filtered.columns:
-        agg_dict['Revenue Productivity Actual'] = 'mean'
+        agg_dict['Revenue Productivity Actual'] = non_zero_mean  # Exclude blanks
     if 'Rev Target Productivity' in df_filtered.columns:
-        agg_dict['Rev Target Productivity'] = 'mean'
+        agg_dict['Rev Target Productivity'] = non_zero_mean  # Exclude blanks
     if 'Taggd Unbilled' in df_filtered.columns:
         agg_dict['Taggd Unbilled'] = 'sum'
     if 'Taggd Pending Payment' in df_filtered.columns:
@@ -1867,15 +1912,15 @@ def show_main_dashboard():
     if 'Taggd Collection Rev' in df_filtered.columns:
         agg_dict['Taggd Collection Rev'] = 'sum'
     if 'Actual Headcount' in df_filtered.columns:
-        agg_dict['Actual Headcount'] = 'mean'
+        agg_dict['Actual Headcount'] = non_zero_mean  # Exclude blanks
     if 'Approved Headcount' in df_filtered.columns:
-        agg_dict['Approved Headcount'] = 'mean'
+        agg_dict['Approved Headcount'] = non_zero_mean  # Exclude blanks
     if 'Taggd Productivity Joiner' in df_filtered.columns:
-        agg_dict['Taggd Productivity Joiner'] = 'mean'
+        agg_dict['Taggd Productivity Joiner'] = non_zero_mean  # Exclude blanks
     if 'Taggd Source' in df_filtered.columns:
-        agg_dict['Taggd Source'] = 'mean'
+        agg_dict['Taggd Source'] = non_zero_mean  # Exclude blanks
     if 'PPC Actual' in df_filtered.columns:
-        agg_dict['PPC Actual'] = 'mean'
+        agg_dict['PPC Actual'] = non_zero_mean  # Exclude blanks
     
     monthly_data = df_filtered.groupby('Month').agg(agg_dict).reset_index()
     
@@ -2062,6 +2107,13 @@ def main():
         st.error("Failed to load data.")
         return
     
+
+    
+    # Clear Filters Button
+    st.sidebar.markdown("---")
+    if st.sidebar.button("🔄 Clear All Filters", use_container_width=True, key="clear_filters_2"):
+        st.rerun()
+
     # Process data
     data_dict = {}
     for sheet_name, df in sheets.items():
