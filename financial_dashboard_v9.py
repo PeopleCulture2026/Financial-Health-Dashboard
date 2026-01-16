@@ -53,6 +53,15 @@ if 'suggestions' not in st.session_state:
     st.session_state.suggestions = []
 if 'drilldown_data' not in st.session_state:
     st.session_state.drilldown_data = None
+
+if 'show_source_data' not in st.session_state:
+    st.session_state.show_source_data = False
+if 'source_data_title' not in st.session_state:
+    st.session_state.source_data_title = ''
+if 'source_data_df' not in st.session_state:
+    st.session_state.source_data_df = None
+if 'source_data_column' not in st.session_state:
+    st.session_state.source_data_column = ''
 if 'drilldown_title' not in st.session_state:
     st.session_state.drilldown_title = ''
 
@@ -155,6 +164,12 @@ st.markdown("""
         margin: 10px 0;
     }
     .metric-card, .metric-card-red, .metric-card-amber, .metric-card-green {
+        min-height: 140px;
+        max-height: 140px;
+        height: 140px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
         cursor: pointer !important;
     }
     .metric-card:active {
@@ -445,6 +460,84 @@ def show_drilldown_modal(title, df_filtered, metric_column, month_order):
         st.session_state.drilldown_data = None
         st.rerun()
 
+
+
+def show_source_data_drilldown(title, df_filtered, metric_column):
+    """Show source data drill-down with filtering capabilities"""
+    st.markdown(f"### 🔍 Source Data: {title}")
+    st.markdown("---")
+    
+    # Display key metrics
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        if metric_column in df_filtered.columns:
+            total = df_filtered[metric_column].sum()
+            st.metric("Total", format_currency(total))
+    
+    with col2:
+        if metric_column in df_filtered.columns:
+            avg = df_filtered[metric_column].mean()
+            st.metric("Average", format_currency(avg))
+    
+    with col3:
+        st.metric("Records", len(df_filtered))
+    
+    st.markdown("---")
+    
+    # Show source data table
+    st.markdown("#### 📊 Source Data Table")
+    
+    # Select columns to display
+    display_cols = ['Project', 'Region', 'FH', 'PH', 'Month']
+    if metric_column in df_filtered.columns:
+        display_cols.append(metric_column)
+    
+    # Add related columns
+    related_cols = {
+        'Taggd Rev Actual': ['Taggd CM Actual', 'Revenue Productivity Actual'],
+        'Taggd CM Actual': ['Taggd Rev Actual', 'CM%'],
+        'Actual Headcount': ['Approved Headcount', 'PPC Actual'],
+        'PPC Actual': ['Actual Headcount', 'Taggd Rev Actual']
+    }
+    
+    if metric_column in related_cols:
+        for col in related_cols[metric_column]:
+            if col in df_filtered.columns and col not in display_cols:
+                display_cols.append(col)
+    
+    # Filter to existing columns
+    display_cols = [col for col in display_cols if col in df_filtered.columns]
+    
+    # Display dataframe
+    df_display = df_filtered[display_cols].copy()
+    
+    # Format numeric columns
+    for col in df_display.columns:
+        if df_display[col].dtype in ['float64', 'int64'] and col not in ['Month']:
+            df_display[col] = df_display[col].apply(lambda x: format_currency(x) if x != 0 else '-')
+    
+    st.dataframe(
+        df_display,
+        use_container_width=True,
+        hide_index=True,
+        height=400
+    )
+    
+    # Download button
+    csv = df_display.to_csv(index=False)
+    st.download_button(
+        label="📥 Download as CSV",
+        data=csv,
+        file_name=f"{title.replace(' ', '_')}_source_data.csv",
+        mime="text/csv"
+    )
+    
+    # Back button
+    if st.button("⬅️ Back to Dashboard", key="back_from_source"):
+        st.session_state.show_source_data = False
+        st.rerun()
+
 def ai_chatbot_answer(question, df_data):
     """AI-powered chatbot to answer financial questions"""
     question_lower = question.lower()
@@ -551,7 +644,7 @@ def ai_chatbot_answer(question, df_data):
 
 def show_ai_chatbot(df_data):
     """Display AI Chatbot Q&A interface"""
-    st.markdown("## 🤖 AI Financial Assistant")
+    st.markdown("## 🤖 AI Assistant")
     st.markdown("**Ask me anything about your financial data!**")
     
     # Voice toggle
@@ -664,7 +757,7 @@ def show_calculator_page():
         calc_revenue = st.number_input("Revenue (₹L)", min_value=0.0, value=1000.0, step=100.0, key="calc_revenue")
         calc_cm = st.number_input("Contribution Margin (₹L)", min_value=0.0, value=500.0, step=50.0, key="calc_cm")
         calc_headcount = st.number_input("Headcount", min_value=0, value=50, step=1, key="calc_headcount")
-        calc_productivity = st.number_input("Revenue Productivity (₹)", min_value=0.0, value=200000.0, step=10000.0, key="calc_productivity")
+        calc_productivity = st.number_input("Actual Rev Productivity (₹)", min_value=0.0, value=200000.0, step=10000.0, key="calc_productivity")
     
     with calc_col2:
         st.markdown("### 📈 Additional Inputs")
@@ -683,7 +776,7 @@ def show_calculator_page():
         calc_dso = (calc_pending / calc_revenue * calc_days) if calc_revenue > 0 else 0
         
         st.metric("CM%", f"{calc_cm_pct:.1f}%", delta=f"{calc_cm_pct - calc_target_cm_pct:+.1f}pp from target")
-        st.metric("Revenue Productivity", f"₹{calc_rev_productivity:,.0f}")
+        st.metric("Actual Rev Productivity", f"₹{calc_rev_productivity:,.0f}")
         st.metric("Unbilled %", f"{calc_unbilled_pct:.1f}%")
         st.metric("DSO (days)", f"{calc_dso:.0f}")
     
@@ -698,7 +791,7 @@ def show_calculator_page():
     with pred_col1:
         st.markdown("### 📊 Target Inputs")
         target_revenue = st.number_input("Target Revenue (₹L)", min_value=0.0, value=2000.0, step=100.0, key="target_revenue")
-        target_productivity = st.number_input("Target Productivity (₹/person)", min_value=0.0, value=200000.0, step=10000.0, key="target_productivity")
+        target_productivity = st.number_input("Target Rev Productivity (₹/person)", min_value=0.0, value=200000.0, step=10000.0, key="target_productivity")
         current_headcount = st.number_input("Current Headcount", min_value=0, value=50, step=1, key="current_hc")
     
     with pred_col2:
@@ -953,6 +1046,29 @@ def show_forecasting_page(df):
     
     monthly_data['Month_Order'] = monthly_data['Month'].apply(lambda x: month_order.index(x) if x in month_order else 999)
     monthly_data = monthly_data.sort_values('Month_Order')
+
+    # Calculate Revenue Growth (MoM / QoQ)
+    if period == 'Monthly':
+        # Month-over-Month growth
+        if ' Taggd Rev Actual' in monthly_data.columns and len(monthly_data) > 1:
+            monthly_data['Revenue_Growth_Pct'] = monthly_data[' Taggd Rev Actual'].pct_change() * 100
+            avg_revenue_growth = monthly_data['Revenue_Growth_Pct'].mean()
+            revenue_growth_type = 'MoM'
+        else:
+            avg_revenue_growth = 0
+            revenue_growth_type = 'MoM'
+    elif period == 'Quarterly':
+        # Quarter-over-Quarter growth
+        if ' Taggd Rev Actual' in monthly_data.columns and len(monthly_data) > 1:
+            monthly_data['Revenue_Growth_Pct'] = monthly_data[' Taggd Rev Actual'].pct_change() * 100
+            avg_revenue_growth = monthly_data['Revenue_Growth_Pct'].mean()
+            revenue_growth_type = 'QoQ'
+        else:
+            avg_revenue_growth = 0
+            revenue_growth_type = 'QoQ'
+    else:
+        avg_revenue_growth = 0
+        revenue_growth_type = 'YoY'
     
     # Generate forecasts
     historical_rev = monthly_data[' Taggd Rev Actual'].tolist()
@@ -1144,12 +1260,22 @@ def show_main_dashboard():
     """
     
     # Check if drill-down is active
-    if st.session_state.drilldown_data is not None:
-        show_drilldown_modal(
-            st.session_state.drilldown_title,
-            st.session_state.drilldown_data['df_filtered'],
-            st.session_state.drilldown_data['metric_column'],
-            st.session_state.drilldown_data['month_order']
+    # OLD DRILL-DOWN REMOVED
+    # if st.session_state.drilldown_data is not None:
+    #     show_drilldown_modal(
+    #         st.session_state.drilldown_title,
+    #         st.session_state.drilldown_data['df_filtered'],
+    #         st.session_state.drilldown_data['metric_column'],
+    #         st.session_state.drilldown_data['month_order']
+    #     )
+    #     return
+    
+    # Check if source data drill-down is active
+    if st.session_state.show_source_data:
+        show_source_data_drilldown(
+            st.session_state.source_data_title,
+            st.session_state.source_data_df,
+            st.session_state.source_data_column
         )
         return
     
@@ -1330,7 +1456,7 @@ def show_main_dashboard():
         return
     
     # ==================== COMPREHENSIVE METRICS SUMMARY ====================
-    st.markdown(f"## 📊 Comprehensive Metrics Summary - {period} View")
+    st.markdown(f"## 📊 Financial Metrics Summary - {period} View")
     st.markdown("---")
     
     # Helper function to calculate period-based aggregations
@@ -1365,7 +1491,7 @@ def show_main_dashboard():
         # Productivity Metrics (Average)
         metrics['rev_target_prod_avg'] = safe_column_mean(df, 'Rev Target Productivity')
         metrics['rev_actual_prod_avg'] = safe_column_mean(df, 'Revenue Productivity Actual')
-        metrics['taggd_prod_joiner_avg'] = safe_column_mean(df, 'Taggd Productivity Joiner')
+        metrics['taggd_prod_joiner_avg'] = safe_column_mean(df, 'Taggd Source Productivity Joiner')
         
         # Source (Average %)
         metrics['taggd_source_avg'] = safe_column_mean(df, 'Taggd Source') * 100
@@ -1500,7 +1626,7 @@ def show_main_dashboard():
     with col1:
         st.markdown(f"""
         <div class="metric-card">
-            <div class="metric-title">🎯 Target Productivity</div>
+            <div class="metric-title">🎯 Target Rev Productivity</div>
             <div class="metric-value">{format_currency(metrics['rev_target_prod_avg'])}</div>
             <div class="metric-delta">Average Target</div>
         </div>
@@ -1511,7 +1637,7 @@ def show_main_dashboard():
         card_class = f"metric-card-{rag_status}" if metrics['prod_variance_pct'] < 0 else "metric-card"
         st.markdown(f"""
         <div class="{card_class}">
-            <div class="metric-title">⚡ Actual Productivity {rag_symbol}</div>
+            <div class="metric-title">⚡ Actual Rev Productivity {rag_symbol}</div>
             <div class="metric-value">{format_currency(metrics['rev_actual_prod_avg'])}</div>
             <div class="metric-delta">Variance: {metrics['prod_variance_pct']:+.1f}% vs Target</div>
         </div>
@@ -1520,7 +1646,7 @@ def show_main_dashboard():
     with col3:
         st.markdown(f"""
         <div class="metric-card">
-            <div class="metric-title">👥 Taggd Productivity</div>
+            <div class="metric-title">👥 Taggd Source Productivity</div>
             <div class="metric-value">{format_number(metrics['taggd_prod_joiner_avg'])}</div>
             <div class="metric-delta">Average Joiner Count</div>
         </div>
@@ -1631,7 +1757,7 @@ def show_main_dashboard():
     avg_monthly_pending = df_filtered.groupby('Month')['Taggd Pending Payment'].sum().mean() if 'Taggd Pending Payment' in df_filtered.columns else 0
     avg_monthly_collection = df_filtered.groupby('Month')['Taggd Collection Rev'].sum().mean() if 'Taggd Collection Rev' in df_filtered.columns else 0
     
-    taggd_productivity = safe_column_mean(df_filtered, 'Taggd Productivity Joiner')
+    taggd_productivity = safe_column_mean(df_filtered, 'Taggd Source Productivity Joiner')
     taggd_source = safe_column_mean(df_filtered, 'Taggd Source')
     taggd_source_pct = taggd_source * 100
     taggd_source_variance = taggd_source_pct - 100
@@ -1711,7 +1837,7 @@ def show_main_dashboard():
         card_class = f"metric-card-{rag_status}" if prod_var_pct < 0 else "metric-card"
         st.markdown(f"""
         <div class="{card_class}">
-            <div class="metric-title">⚡ Revenue Productivity {rag_symbol}</div>
+            <div class="metric-title">⚡ Actual Rev Productivity {rag_symbol}</div>
             <div class="metric-value">₹{format_number(rev_prod_actual)}</div>
             <div class="metric-delta">Target: ₹{format_number(rev_prod_target)} ({prod_var_pct:+.1f}%)</div>
         </div>
@@ -1720,7 +1846,7 @@ def show_main_dashboard():
     with col2:
         st.markdown(f"""
         <div class="metric-card">
-            <div class="metric-title">👥 Taggd Productivity</div>
+            <div class="metric-title">👥 Taggd Source Productivity</div>
             <div class="metric-value">{taggd_productivity:.1f}</div>
             <div class="metric-delta">Per Resource</div>
         </div>
@@ -1884,9 +2010,10 @@ def show_main_dashboard():
     
     # Define helper for non-zero mean
     def non_zero_mean(series):
-        """Calculate mean excluding zeros and NaN"""
-        non_zero = series[series > 0]
-        return non_zero.mean() if len(non_zero) > 0 else 0
+        """Calculate mean excluding zeros and NaN - for productivity, PPC, source metrics"""
+        # Exclude zeros, NaN, and negative values
+        valid_values = series[(series > 0) & (series.notna())]
+        return valid_values.mean() if len(valid_values) > 0 else 0
     
     # Required columns
     if 'Taggd Rev Budget' in df_filtered.columns:
@@ -1915,8 +2042,8 @@ def show_main_dashboard():
         agg_dict['Actual Headcount'] = non_zero_mean  # Exclude blanks
     if 'Approved Headcount' in df_filtered.columns:
         agg_dict['Approved Headcount'] = non_zero_mean  # Exclude blanks
-    if 'Taggd Productivity Joiner' in df_filtered.columns:
-        agg_dict['Taggd Productivity Joiner'] = non_zero_mean  # Exclude blanks
+    if 'Taggd Source Productivity Joiner' in df_filtered.columns:
+        agg_dict['Taggd Source Productivity Joiner'] = non_zero_mean  # Exclude blanks
     if 'Taggd Source' in df_filtered.columns:
         agg_dict['Taggd Source'] = non_zero_mean  # Exclude blanks
     if 'PPC Actual' in df_filtered.columns:
@@ -1926,6 +2053,29 @@ def show_main_dashboard():
     
     monthly_data['Month_Order'] = monthly_data['Month'].apply(lambda x: month_order.index(x) if x in month_order else 999)
     monthly_data = monthly_data.sort_values('Month_Order')
+
+    # Calculate Revenue Growth (MoM / QoQ)
+    if period == 'Monthly':
+        # Month-over-Month growth
+        if ' Taggd Rev Actual' in monthly_data.columns and len(monthly_data) > 1:
+            monthly_data['Revenue_Growth_Pct'] = monthly_data[' Taggd Rev Actual'].pct_change() * 100
+            avg_revenue_growth = monthly_data['Revenue_Growth_Pct'].mean()
+            revenue_growth_type = 'MoM'
+        else:
+            avg_revenue_growth = 0
+            revenue_growth_type = 'MoM'
+    elif period == 'Quarterly':
+        # Quarter-over-Quarter growth
+        if ' Taggd Rev Actual' in monthly_data.columns and len(monthly_data) > 1:
+            monthly_data['Revenue_Growth_Pct'] = monthly_data[' Taggd Rev Actual'].pct_change() * 100
+            avg_revenue_growth = monthly_data['Revenue_Growth_Pct'].mean()
+            revenue_growth_type = 'QoQ'
+        else:
+            avg_revenue_growth = 0
+            revenue_growth_type = 'QoQ'
+    else:
+        avg_revenue_growth = 0
+        revenue_growth_type = 'YoY'
     
     # Calculate CM% if columns exist
     if 'Taggd Rev Budget' in monthly_data.columns and 'Taggd CM Budget' in monthly_data.columns:
@@ -1975,7 +2125,7 @@ def show_main_dashboard():
     col1, col2 = st.columns(2)
     
     with col1:
-        st.markdown("### ⚡ Revenue Productivity Trend")
+        st.markdown("### ⚡ Actual Rev Productivity Trend")
         fig3 = go.Figure()
         fig3.add_trace(go.Scatter(name='Actual', x=monthly_data['Month'], y=monthly_data['Revenue Productivity Actual'], mode='lines+markers', line=dict(color='#667eea', width=3)))
         fig3.add_trace(go.Scatter(name='Target', x=monthly_data['Month'], y=monthly_data['Rev Target Productivity'], mode='lines', line=dict(color='#ff6b6b', width=2, dash='dash')))
@@ -2098,6 +2248,97 @@ def sidebar_navigation():
     return page
 
 # Main app
+
+    
+    # ==================== SUMMARY AT A GLANCE ====================
+    st.markdown("---")
+    st.markdown("## 📋 Summary at a Glance: Project-Wise KPI Metrics")
+    st.markdown("*All key metrics summarized by project*")
+    
+    # Calculate project-wise summary
+    summary_columns = {
+        'Project': 'first',
+        'Region': 'first',
+        'FH': 'first',
+        'PH': 'first'
+    }
+    
+    # Add all numeric KPI columns
+    kpi_columns = [
+        'Taggd Rev Budget', 'Taggd Rev Forecast', ' Taggd Rev Actual',
+        'Taggd CM Budget', 'Taggd Forecast CM', 'Taggd CM Actual',
+        'Revenue Productivity Actual', 'Rev Target Productivity',
+        'Taggd Unbilled', 'Taggd Pending Payment', 'Taggd Collection Rev',
+        'Actual Headcount', 'Approved Headcount',
+        'Taggd Productivity Joiner', 'Taggd Source', 'PPC Actual'
+    ]
+    
+    for col in kpi_columns:
+        if col in df_filtered.columns:
+            summary_columns[col] = 'sum' if col not in ['Revenue Productivity Actual', 'Rev Target Productivity', 'Actual Headcount', 'Approved Headcount', 'Taggd Productivity Joiner', 'Taggd Source', 'PPC Actual'] else 'mean'
+    
+    summary_df = df_filtered.groupby('Project').agg(summary_columns).reset_index(drop=True)
+    
+    # Calculate CM% if columns exist
+    if 'Taggd CM Actual' in summary_df.columns and ' Taggd Rev Actual' in summary_df.columns:
+        summary_df['CM%'] = summary_df.apply(
+            lambda row: calculate_cm_percentage(row[' Taggd Rev Actual'], row['Taggd CM Actual']) if row[' Taggd Rev Actual'] > 0 else 0,
+            axis=1
+        )
+    
+    # Sort by revenue
+    if ' Taggd Rev Actual' in summary_df.columns:
+        summary_df = summary_df.sort_values(' Taggd Rev Actual', ascending=False)
+    
+    # Format display
+    summary_display = summary_df.copy()
+    
+    # Format currency columns
+    currency_cols = ['Taggd Rev Budget', 'Taggd Rev Forecast', ' Taggd Rev Actual',
+                     'Taggd CM Budget', 'Taggd Forecast CM', 'Taggd CM Actual',
+                     'Taggd Unbilled', 'Taggd Pending Payment', 'Taggd Collection Rev',
+                     'PPC Actual']
+    
+    for col in currency_cols:
+        if col in summary_display.columns:
+            summary_display[col] = summary_display[col].apply(lambda x: format_currency(x))
+    
+    # Format percentage columns
+    pct_cols = ['CM%', 'Taggd Source']
+    for col in pct_cols:
+        if col in summary_display.columns:
+            summary_display[col] = summary_display[col].apply(lambda x: f"{x:.1f}%")
+    
+    # Format decimal columns
+    decimal_cols = ['Revenue Productivity Actual', 'Rev Target Productivity', 'Taggd Productivity Joiner']
+    for col in decimal_cols:
+        if col in summary_display.columns:
+            summary_display[col] = summary_display[col].apply(lambda x: f"{x:.2f}")
+    
+    # Format headcount columns
+    hc_cols = ['Actual Headcount', 'Approved Headcount']
+    for col in hc_cols:
+        if col in summary_display.columns:
+            summary_display[col] = summary_display[col].apply(lambda x: f"{x:.1f}")
+    
+    # Display table
+    st.dataframe(
+        summary_display,
+        use_container_width=True,
+        hide_index=True,
+        height=500
+    )
+    
+    # Download button for summary
+    csv_summary = summary_display.to_csv(index=False)
+    st.download_button(
+        label="📥 Download Summary as CSV",
+        data=csv_summary,
+        file_name=f"Project_Summary_{period}_View.csv",
+        mime="text/csv",
+        key="download_summary"
+    )
+
 def main():
     page = sidebar_navigation()
     
