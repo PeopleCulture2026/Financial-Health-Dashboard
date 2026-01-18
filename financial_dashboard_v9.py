@@ -538,6 +538,118 @@ def show_source_data_drilldown(title, df_filtered, metric_column):
         st.session_state.show_source_data = False
         st.rerun()
 
+def show_drill_down_view():
+    """Display hierarchical drill-down view"""
+    if not st.session_state.show_drilldown:
+        return
+        
+    st.markdown("---")
+    st.markdown(f"### 🔍 Drill-Down: {st.session_state.drilldown_title}")
+    
+    # Back button
+    col_back, col_export = st.columns([1, 4])
+    if col_back.button("⬅️ Back to Dashboard"):
+        st.session_state.show_drilldown = False
+        st.rerun()
+    
+    df_drill = st.session_state.drilldown_data
+    metric_col = st.session_state.drilldown_column
+    
+    if df_drill is None or df_drill.empty:
+        st.warning("No data available for drill-down")
+        return
+    
+    # Check if metric column exists
+    if metric_col not in df_drill.columns:
+        st.error(f"Column '{metric_col}' not found in data")
+        return
+    
+    # Summary metrics
+    col1, col2, col3, col4 = st.columns(4)
+    total_value = df_drill[metric_col].sum()
+    avg_value = df_drill[metric_col].mean()
+    count_records = len(df_drill)
+    count_projects = df_drill['Project'].nunique() if 'Project' in df_drill.columns else 0
+    
+    col1.metric("Total", format_currency(total_value))
+    col2.metric("Average", format_currency(avg_value))
+    col3.metric("Records", f"{count_records:,}")
+    col4.metric("Projects", f"{count_projects:,}")
+    
+    # Hierarchical breakdown
+    st.markdown("#### 📊 Breakdown by Hierarchy")
+    
+    tab1, tab2, tab3, tab4 = st.tabs(["By Project", "By Region", "By PH", "By Month"])
+    
+    with tab1:
+        if 'Project' in df_drill.columns:
+            project_data = df_drill.groupby('Project')[metric_col].agg(['sum', 'mean', 'count']).reset_index()
+            project_data.columns = ['Project', 'Total', 'Average', 'Count']
+            project_data = project_data.sort_values('Total', ascending=False)
+            
+            # Chart
+            import plotly.express as px
+            fig = px.bar(project_data.head(20), x='Project', y='Total',
+                        title=f'Top 20 Projects by {st.session_state.drilldown_title}',
+                        color='Total', color_continuous_scale='Viridis')
+            fig.update_layout(height=400, showlegend=False)
+            st.plotly_chart(fig, use_container_width=True)
+            
+            # Table
+            st.dataframe(project_data, use_container_width=True, height=300)
+    
+    with tab2:
+        if 'Region' in df_drill.columns:
+            region_data = df_drill.groupby('Region')[metric_col].agg(['sum', 'mean', 'count']).reset_index()
+            region_data.columns = ['Region', 'Total', 'Average', 'Count']
+            region_data = region_data.sort_values('Total', ascending=False)
+            
+            # Pie chart
+            fig = px.pie(region_data, values='Total', names='Region',
+                        title=f'{st.session_state.drilldown_title} by Region',
+                        hole=0.4)
+            fig.update_layout(height=400)
+            st.plotly_chart(fig, use_container_width=True)
+            
+            st.dataframe(region_data, use_container_width=True)
+    
+    with tab3:
+        if 'PH' in df_drill.columns:
+            ph_data = df_drill.groupby('PH')[metric_col].agg(['sum', 'mean', 'count']).reset_index()
+            ph_data.columns = ['Practice Head', 'Total', 'Average', 'Count']
+            ph_data = ph_data.sort_values('Total', ascending=False)
+            
+            fig = px.bar(ph_data, x='Practice Head', y='Total',
+                        title=f'{st.session_state.drilldown_title} by Practice Head',
+                        color='Total', color_continuous_scale='Blues')
+            fig.update_layout(height=400)
+            st.plotly_chart(fig, use_container_width=True)
+            
+            st.dataframe(ph_data, use_container_width=True)
+    
+    with tab4:
+        if 'Month' in df_drill.columns:
+            month_data = df_drill.groupby('Month')[metric_col].agg(['sum', 'mean', 'count']).reset_index()
+            month_data.columns = ['Month', 'Total', 'Average', 'Count']
+            
+            fig = px.line(month_data, x='Month', y='Total',
+                         title=f'{st.session_state.drilldown_title} Trend',
+                         markers=True)
+            fig.update_layout(height=400)
+            st.plotly_chart(fig, use_container_width=True)
+            
+            st.dataframe(month_data, use_container_width=True)
+    
+    # Export
+    csv = df_drill.to_csv(index=False)
+    col_export.download_button(
+        label="📥 Download Drill-Down Data",
+        data=csv,
+        file_name=f"drilldown_{st.session_state.drilldown_title.replace(' ', '_')}.csv",
+        mime="text/csv"
+    )
+
+
 def ai_chatbot_answer(question, df_data):
     """AI-powered chatbot to answer financial questions"""
     question_lower = question.lower()
@@ -1565,6 +1677,13 @@ def show_main_dashboard():
             <div class="metric-delta">{period} Total</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_rev_budget", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Rev Budget"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Taggd Rev Budget"
+            st.rerun()
+
     
     with col2:
         st.markdown(f"""
@@ -1574,6 +1693,13 @@ def show_main_dashboard():
             <div class="metric-delta">Growth: {metrics['rev_growth_pct']:+.1f}% vs Budget</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_rev_forecast", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Rev Forecast"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Taggd Rev Forecast"
+            st.rerun()
+
     
     with col3:
         rag_status, rag_symbol = get_rag_status(metrics['rev_variance_pct'], positive_is_good=True)
@@ -1598,6 +1724,13 @@ def show_main_dashboard():
             <div class="metric-delta">CM%: {format_percentage(metrics['cm_pct_budget'])}</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_rev_actual_{rag_symbol}", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Rev Actual {rag_symbol}"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Rev Actual {rag_symbol}"
+            st.rerun()
+
     
     with col2:
         st.markdown(f"""
@@ -1607,6 +1740,13 @@ def show_main_dashboard():
             <div class="metric-delta">CM%: {format_percentage(metrics['cm_pct_forecast'])} | Growth: {metrics['cm_growth_pct']:+.1f}%</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_cm_forecast", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "CM Forecast"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Taggd Forecast CM"
+            st.rerun()
+
     
     with col3:
         rag_status, rag_symbol = get_rag_status(metrics['cm_variance_pct'], positive_is_good=True)
@@ -1631,6 +1771,13 @@ def show_main_dashboard():
             <div class="metric-delta">Average Target</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_cm_actual_{rag_symbol}", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "CM Actual {rag_symbol}"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "CM Actual {rag_symbol}"
+            st.rerun()
+
     
     with col2:
         rag_status, rag_symbol = get_rag_status(metrics['prod_variance_pct'], positive_is_good=True)
@@ -1651,6 +1798,13 @@ def show_main_dashboard():
             <div class="metric-delta">Average Joiner Count</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_actual_rev_productivity_{rag_symbol}", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Actual Rev Productivity {rag_symbol}"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Actual Rev Productivity {rag_symbol}"
+            st.rerun()
+
     
     with col4:
         st.markdown(f"""
@@ -1660,6 +1814,13 @@ def show_main_dashboard():
             <div class="metric-delta">Average Source %</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_taggd_source", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Taggd Source"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Taggd Source"
+            st.rerun()
+
     
     st.markdown("<br>", unsafe_allow_html=True)
     st.markdown("### 💵 Financial Health Metrics")
@@ -1684,6 +1845,13 @@ def show_main_dashboard():
             <div class="metric-delta">Avg: {format_currency(metrics['pending_avg'])} per period</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_📋_unbilled_{rag_symbol}", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "📋 Unbilled {rag_symbol}"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "📋 Unbilled {rag_symbol}"
+            st.rerun()
+
     
     with col3:
         st.markdown(f"""
@@ -1693,6 +1861,13 @@ def show_main_dashboard():
             <div class="metric-delta">Avg: {format_currency(metrics['collection_avg'])} | {format_percentage(metrics['collection_ratio'])} of Rev</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_collection", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Collection"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Collection"
+            st.rerun()
+
     
     st.markdown("<br>", unsafe_allow_html=True)
     st.markdown("### 👥 Headcount & Cost Metrics")
@@ -1706,6 +1881,13 @@ def show_main_dashboard():
             <div class="metric-delta">Average PPC per Month</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_ppc_(per_position_cost)", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "PPC (Per Position Cost)"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "PPC (Per Position Cost)"
+            st.rerun()
+
     
     with col2:
         rag_status, rag_symbol = get_rag_status(metrics['hc_variance_pct'], positive_is_good=False)
@@ -1726,6 +1908,13 @@ def show_main_dashboard():
             <div class="metric-delta">Total: {format_number(metrics['approved_hc_sum'])}</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_👤_actual_headcount_{rag_symbol}", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "👤 Actual Headcount {rag_symbol}"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "👤 Actual Headcount {rag_symbol}"
+            st.rerun()
+
     
     st.markdown("---")
     st.markdown("## 📈 Detailed KPI Analysis")
@@ -1779,7 +1968,29 @@ def show_main_dashboard():
     # Display KPIs with RAG indicators
     st.markdown("## 📊 Key Performance Indicators")
     
-    # Row 1: Revenue & CM metrics
+    
+    # Revenue Per Headcount (RPH) - NEW KPI from Taggg RPH sheet
+    st.markdown("---")
+    st.markdown("#### 💰 Revenue Per Headcount")
+    
+    rph_avg = safe_column_mean(df_filtered, 'Taggg RPH')
+    
+    col_rph1, col_rph2, col_rph3 = st.columns(3)
+    
+    col_rph1.metric(
+            "Revenue Per Head",
+            f"₹{format_number_decimal(rph_avg, 1)}L",
+            help="Average revenue generated per headcount"
+    )
+    
+    if col_rph1.button("🔍 Drill Down", key="drill_rph"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Revenue Per Headcount"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Taggg RPH"
+            st.rerun()
+    
+# Row 1: Revenue & CM metrics
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
@@ -1815,6 +2026,13 @@ def show_main_dashboard():
             <div class="metric-delta">Forecast: {format_currency(rev_forecast)}</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_revenue_(actual)_{rag_symbol}", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Revenue (Actual) {rag_symbol}"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Revenue (Actual) {rag_symbol}"
+            st.rerun()
+
     
     with col4:
         st.markdown(f"""
@@ -1824,6 +2042,13 @@ def show_main_dashboard():
             <div class="metric-delta">Forecast CM%: {format_percentage(cm_pct_forecast)}</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_forecast_accuracy_(cm)", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Forecast Accuracy (CM)"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Forecast Accuracy (CM)"
+            st.rerun()
+
     
     st.markdown("<br>", unsafe_allow_html=True)
     
@@ -1851,6 +2076,13 @@ def show_main_dashboard():
             <div class="metric-delta">Per Resource</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_actual_rev_productivity_{rag_symbol}", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Actual Rev Productivity {rag_symbol}"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Actual Rev Productivity {rag_symbol}"
+            st.rerun()
+
     
     with col3:
         rag_status, rag_symbol = get_rag_status(taggd_source_variance, positive_is_good=True)
@@ -1898,6 +2130,13 @@ def show_main_dashboard():
             <div class="metric-delta">Avg/Month: {format_currency(avg_monthly_pending)}</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_taggd_source_{rag_symbol}", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Taggd Source {rag_symbol}"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Taggd Source {rag_symbol}"
+            st.rerun()
+
     
     with col3:
         st.markdown(f"""
@@ -1907,6 +2146,13 @@ def show_main_dashboard():
             <div class="metric-delta">Avg/Month: {format_currency(avg_monthly_collection)}</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_revenue_collection", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Revenue Collection"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Revenue Collection"
+            st.rerun()
+
     
     with col4:
         st.markdown(f"""
@@ -1916,6 +2162,13 @@ def show_main_dashboard():
             <div class="metric-delta">Per Month</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_avg_monthly_unbilled", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Avg Monthly Unbilled"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Avg Monthly Unbilled"
+            st.rerun()
+
     
     st.markdown("<br>", unsafe_allow_html=True)
     
@@ -1931,6 +2184,13 @@ def show_main_dashboard():
             <div class="metric-delta">Total Cost</div>
         </div>
         """, unsafe_allow_html=True)
+        if st.button("🔍 Drill Down", key="drill_total_ppc", help="Click to view detailed breakdown"):
+            st.session_state.show_drilldown = True
+            st.session_state.drilldown_title = "Total PPC"
+            st.session_state.drilldown_data = df_filtered
+            st.session_state.drilldown_column = "Total PPC"
+            st.rerun()
+
     
     with col2:
         rag_status, rag_symbol = get_rag_status(ppc_per_headcount, positive_is_good=False)
@@ -2340,6 +2600,16 @@ def sidebar_navigation():
     )
 
 def main():
+    # Drill-down session state for clickable cards
+    if 'show_drilldown' not in st.session_state:
+        st.session_state.show_drilldown = False
+    if 'drilldown_data' not in st.session_state:
+        st.session_state.drilldown_data = None
+    if 'drilldown_title' not in st.session_state:
+        st.session_state.drilldown_title = ""
+    if 'drilldown_column' not in st.session_state:
+        st.session_state.drilldown_column = ""
+        
     page = sidebar_navigation()
     
     # Load data for all pages
