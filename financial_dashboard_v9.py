@@ -1969,27 +1969,6 @@ def show_main_dashboard():
     st.markdown("## 📊 Key Performance Indicators")
     
     
-    # Revenue Per Headcount (RPH) - NEW KPI from Taggg RPH sheet
-    st.markdown("---")
-    st.markdown("#### 💰 Revenue Per Headcount")
-    
-    rph_avg = safe_column_mean(df_filtered, 'Taggg RPH')
-    
-    col_rph1, col_rph2, col_rph3 = st.columns(3)
-    
-    col_rph1.metric(
-            "Revenue Per Head",
-            f"₹{format_number_decimal(rph_avg, 1)}L",
-            help="Average revenue generated per headcount"
-    )
-    
-    if col_rph1.button("🔍 Drill Down", key="drill_rph"):
-            st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "Revenue Per Headcount"
-            st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Taggg RPH"
-            st.rerun()
-    
 # Row 1: Revenue & CM metrics
     col1, col2, col3, col4 = st.columns(4)
     
