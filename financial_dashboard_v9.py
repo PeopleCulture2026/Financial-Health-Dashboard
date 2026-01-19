@@ -1641,17 +1641,18 @@ def show_main_dashboard():
         
         # Headcount (Average - input sheet has average HC for month)
         # Headcount: Monthly sum, then average for period
-    if period == 'Monthly':
-        metrics['actual_hc_avg'] = safe_column_sum(df, 'Actual Headcount', 0)
-    else:
-        # For YTD/Quarterly/Annual: average of monthly sums
-        metrics['actual_hc_avg'] = safe_column_mean(df, 'Actual Headcount')
+        if period == 'Monthly':
+            metrics['actual_hc_avg'] = safe_column_sum(df, 'Actual Headcount', 0)
+        else:
+            # For YTD/Quarterly/Annual: average of monthly sums
+            metrics['actual_hc_avg'] = safe_column_mean(df, 'Actual Headcount')
+        
         # Approved Headcount: Monthly sum, then average for period
-    if period == 'Monthly':
-        metrics['approved_hc_avg'] = safe_column_sum(df, 'Approved Headcount', 0)
-    else:
-        # For YTD/Quarterly/Annual: average of monthly sums
-        metrics['approved_hc_avg'] = safe_column_mean(df, 'Approved Headcount')
+        if period == 'Monthly':
+            metrics['approved_hc_avg'] = safe_column_sum(df, 'Approved Headcount', 0)
+        else:
+            # For YTD/Quarterly/Annual: average of monthly sums
+            metrics['approved_hc_avg'] = safe_column_mean(df, 'Approved Headcount')
         # For display - same as average
         metrics['actual_hc_sum'] = metrics['actual_hc_avg']
         metrics['approved_hc_sum'] = metrics['approved_hc_avg']
