@@ -1677,12 +1677,13 @@ def show_main_dashboard():
             <div class="metric-delta">{period} Total</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_1", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_18", use_container_width=True, help="View detailed breakdown of Rev Budget"):
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Rev Budget"
             st.session_state.drilldown_data = df_filtered
             st.session_state.drilldown_column = "Taggd Rev Budget"
             st.rerun()
+
 
     
     with col2:
@@ -1693,12 +1694,13 @@ def show_main_dashboard():
             <div class="metric-delta">Growth: {metrics['rev_growth_pct']:+.1f}% vs Budget</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_2", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_17", use_container_width=True, help="View detailed breakdown of Rev Forecast"):
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Rev Forecast"
             st.session_state.drilldown_data = df_filtered
             st.session_state.drilldown_column = "Taggd Rev Forecast"
             st.rerun()
+
 
     
     with col3:
@@ -1724,12 +1726,13 @@ def show_main_dashboard():
             <div class="metric-delta">CM%: {format_percentage(metrics['cm_pct_budget'])}</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_3", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_16", use_container_width=True, help="View detailed breakdown of Rev Actual"):
             st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "Rev Actual {rag_symbol}"
+            st.session_state.drilldown_title = "Rev Actual"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Rev Actual"
+            st.session_state.drilldown_column = " Taggd Rev Actual"
             st.rerun()
+
 
     
     with col2:
@@ -1740,12 +1743,13 @@ def show_main_dashboard():
             <div class="metric-delta">CM%: {format_percentage(metrics['cm_pct_forecast'])} | Growth: {metrics['cm_growth_pct']:+.1f}%</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_4", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_15", use_container_width=True, help="View detailed breakdown of CM Forecast"):
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "CM Forecast"
             st.session_state.drilldown_data = df_filtered
             st.session_state.drilldown_column = "Taggd Forecast CM"
             st.rerun()
+
 
     
     with col3:
@@ -1771,12 +1775,13 @@ def show_main_dashboard():
             <div class="metric-delta">Average Target</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_5", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_14", use_container_width=True, help="View detailed breakdown of CM Actual"):
             st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "CM Actual {rag_symbol}"
+            st.session_state.drilldown_title = "CM Actual"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "CM Actual"
+            st.session_state.drilldown_column = "Taggd CM Actual"
             st.rerun()
+
 
     
     with col2:
@@ -1798,12 +1803,13 @@ def show_main_dashboard():
             <div class="metric-delta">Average Joiner Count</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_6", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_13", use_container_width=True, help="View detailed breakdown of Actual Rev Productivity"):
             st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "Actual Rev Productivity {rag_symbol}"
+            st.session_state.drilldown_title = "Actual Rev Productivity"
             st.session_state.drilldown_data = df_filtered
             st.session_state.drilldown_column = "Actual Rev Productivity"
             st.rerun()
+
 
     
     with col4:
@@ -1814,12 +1820,13 @@ def show_main_dashboard():
             <div class="metric-delta">Average Source %</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_7", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_12", use_container_width=True, help="View detailed breakdown of Taggd Source"):
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Taggd Source"
             st.session_state.drilldown_data = df_filtered
             st.session_state.drilldown_column = "Taggd Source"
             st.rerun()
+
 
     
     st.markdown("<br>", unsafe_allow_html=True)
@@ -1845,12 +1852,13 @@ def show_main_dashboard():
             <div class="metric-delta">Avg: {format_currency(metrics['pending_avg'])} per period</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_8", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_11", use_container_width=True, help="View detailed breakdown of Unbilled"):
             st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "📋 Unbilled {rag_symbol}"
+            st.session_state.drilldown_title = "Unbilled"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "📋 Unbilled"
+            st.session_state.drilldown_column = "Taggd Unbilled"
             st.rerun()
+
 
     
     with col3:
@@ -1861,12 +1869,13 @@ def show_main_dashboard():
             <div class="metric-delta">Avg: {format_currency(metrics['collection_avg'])} | {format_percentage(metrics['collection_ratio'])} of Rev</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_9", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_10", use_container_width=True, help="View detailed breakdown of Collection"):
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Collection"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Collection"
+            st.session_state.drilldown_column = "Taggd Collection Rev"
             st.rerun()
+
 
     
     st.markdown("<br>", unsafe_allow_html=True)
@@ -1881,12 +1890,13 @@ def show_main_dashboard():
             <div class="metric-delta">Average PPC per Month</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_10", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_9", use_container_width=True, help="View detailed breakdown of PPC (Per Position Cost)"):
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "PPC (Per Position Cost)"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "PPC (Per Position Cost)"
+            st.session_state.drilldown_column = "PPC Actual"
             st.rerun()
+
 
     
     with col2:
@@ -1908,12 +1918,13 @@ def show_main_dashboard():
             <div class="metric-delta">Total: {format_number(metrics['approved_hc_sum'])}</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_11", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_8", use_container_width=True, help="View detailed breakdown of Actual Headcount"):
             st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "👤 Actual Headcount {rag_symbol}"
+            st.session_state.drilldown_title = "Actual Headcount"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "👤 Actual Headcount"
+            st.session_state.drilldown_column = "Actual Headcount"
             st.rerun()
+
 
     
     st.markdown("---")
@@ -2005,12 +2016,13 @@ def show_main_dashboard():
             <div class="metric-delta">Forecast: {format_currency(rev_forecast)}</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_12", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_7", use_container_width=True, help="View detailed breakdown of Revenue (Actual)"):
             st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "Revenue (Actual) {rag_symbol}"
+            st.session_state.drilldown_title = "Revenue (Actual)"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Revenue (Actual)"
+            st.session_state.drilldown_column = " Taggd Rev Actual"
             st.rerun()
+
 
     
     with col4:
@@ -2021,12 +2033,13 @@ def show_main_dashboard():
             <div class="metric-delta">Forecast CM%: {format_percentage(cm_pct_forecast)}</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_13", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_6", use_container_width=True, help="View detailed breakdown of Forecast Accuracy (CM)"):
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Forecast Accuracy (CM)"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Forecast Accuracy (CM)"
+            st.session_state.drilldown_column = "Taggd Forecast CM"
             st.rerun()
+
 
     
     st.markdown("<br>", unsafe_allow_html=True)
@@ -2055,12 +2068,13 @@ def show_main_dashboard():
             <div class="metric-delta">Per Resource</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_14", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_5", use_container_width=True, help="View detailed breakdown of Actual Rev Productivity"):
             st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "Actual Rev Productivity {rag_symbol}"
+            st.session_state.drilldown_title = "Actual Rev Productivity"
             st.session_state.drilldown_data = df_filtered
             st.session_state.drilldown_column = "Actual Rev Productivity"
             st.rerun()
+
 
     
     with col3:
@@ -2109,12 +2123,13 @@ def show_main_dashboard():
             <div class="metric-delta">Avg/Month: {format_currency(avg_monthly_pending)}</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_15", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_4", use_container_width=True, help="View detailed breakdown of Taggd Source"):
             st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "Taggd Source {rag_symbol}"
+            st.session_state.drilldown_title = "Taggd Source"
             st.session_state.drilldown_data = df_filtered
             st.session_state.drilldown_column = "Taggd Source"
             st.rerun()
+
 
     
     with col3:
@@ -2125,12 +2140,13 @@ def show_main_dashboard():
             <div class="metric-delta">Avg/Month: {format_currency(avg_monthly_collection)}</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_16", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_3", use_container_width=True, help="View detailed breakdown of Revenue Collection"):
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Revenue Collection"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Revenue Collection"
+            st.session_state.drilldown_column = "Taggd Collection Rev"
             st.rerun()
+
 
     
     with col4:
@@ -2141,12 +2157,13 @@ def show_main_dashboard():
             <div class="metric-delta">Per Month</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_17", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_2", use_container_width=True, help="View detailed breakdown of Avg Monthly Unbilled"):
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Avg Monthly Unbilled"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Avg Monthly Unbilled"
+            st.session_state.drilldown_column = "Taggd Unbilled"
             st.rerun()
+
 
     
     st.markdown("<br>", unsafe_allow_html=True)
@@ -2163,12 +2180,13 @@ def show_main_dashboard():
             <div class="metric-delta">Total Cost</div>
         </div>
         """, unsafe_allow_html=True)
-        if st.button("🔍 Drill Down", key="drill_18", help="Click to view detailed breakdown"):
+        if st.button("📊 Click to Drill Down", key="drill_card_1", use_container_width=True, help="View detailed breakdown of Total PPC"):
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Total PPC"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Total PPC"
+            st.session_state.drilldown_column = "PPC Actual"
             st.rerun()
+
 
     
     with col2:
@@ -2509,12 +2527,12 @@ def sidebar_navigation():
         'Actual Rev Productivity', 'Target Rev Productivity',
         'Taggd Unbilled', 'Taggd Pending Payment', 'Taggd Collection Rev',
         'Actual Headcount', 'Approved Headcount',
-        'Taggd Productivity Joiner', 'Taggd Source', 'PPC Actual'
+        'Taggd-Joiner Per Recruiter', 'Taggd Source', 'PPC Actual'
     ]
     
     for col in kpi_columns:
         if col in df_filtered.columns:
-            summary_columns[col] = 'sum' if col not in ['Actual Rev Productivity', 'Target Rev Productivity', 'Actual Headcount', 'Approved Headcount', 'Taggd Productivity Joiner', 'Taggd Source', 'PPC Actual'] else 'mean'
+            summary_columns[col] = 'sum' if col not in ['Actual Rev Productivity', 'Target Rev Productivity', 'Actual Headcount', 'Approved Headcount', 'Taggd-Joiner Per Recruiter', 'Taggd Source', 'PPC Actual'] else 'mean'
     
     summary_df = df_filtered.groupby('Project').agg(summary_columns).reset_index(drop=True)
     
@@ -2549,7 +2567,7 @@ def sidebar_navigation():
             summary_display[col] = summary_display[col].apply(lambda x: f"{x:.1f}%")
     
     # Format decimal columns
-    decimal_cols = ['Actual Rev Productivity', 'Target Rev Productivity', 'Taggd Productivity Joiner']
+    decimal_cols = ['Actual Rev Productivity', 'Target Rev Productivity', 'Taggd-Joiner Per Recruiter']
     for col in decimal_cols:
         if col in summary_display.columns:
             summary_display[col] = summary_display[col].apply(lambda x: f"{x:.2f}")
