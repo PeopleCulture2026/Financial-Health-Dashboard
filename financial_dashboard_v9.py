@@ -1602,8 +1602,15 @@ def show_main_dashboard():
         
         # Productivity Metrics (Average)
         metrics['rev_target_prod_avg'] = safe_column_mean(df, 'Target Rev Productivity')
-        metrics['rev_actual_prod_avg'] = safe_column_mean(df, 'Actual Rev Productivity')
-        metrics['taggd_prod_joiner_avg'] = safe_column_mean(df, 'Taggd Source Productivity Joiner')
+        # Calculate Actual Rev Productivity = Actual Rev / Actual HC
+        actual_rev = safe_column_sum(df, ' Taggd Rev Actual', 0)
+        actual_hc = safe_column_sum(df, 'Actual Headcount', 0)
+        if actual_hc > 0:
+            metrics['rev_actual_prod_avg'] = (actual_rev / actual_hc) / 100000  # Convert to lakhs
+        else:
+            metrics['rev_actual_prod_avg'] = 0
+        
+        metrics['taggd_prod_joiner_avg'] = safe_column_mean(df, 'Taggd-Joiner Per Recruiter')
         
         # Source (Average %)
         metrics['taggd_source_avg'] = safe_column_mean(df, 'Taggd Source') * 100
@@ -1633,7 +1640,17 @@ def show_main_dashboard():
         metrics['ppc_avg'] = safe_column_mean(df, 'PPC Actual')
         
         # Headcount (Average - input sheet has average HC for month)
+        # Headcount: Monthly sum, then average for period
+    if period == 'Monthly':
+        metrics['actual_hc_avg'] = safe_column_sum(df, 'Actual Headcount', 0)
+    else:
+        # For YTD/Quarterly/Annual: average of monthly sums
         metrics['actual_hc_avg'] = safe_column_mean(df, 'Actual Headcount')
+        # Approved Headcount: Monthly sum, then average for period
+    if period == 'Monthly':
+        metrics['approved_hc_avg'] = safe_column_sum(df, 'Approved Headcount', 0)
+    else:
+        # For YTD/Quarterly/Annual: average of monthly sums
         metrics['approved_hc_avg'] = safe_column_mean(df, 'Approved Headcount')
         # For display - same as average
         metrics['actual_hc_sum'] = metrics['actual_hc_avg']
@@ -1943,7 +1960,13 @@ def show_main_dashboard():
     cm_pct_forecast = calculate_cm_percentage(rev_forecast, cm_forecast)
     cm_pct_actual = calculate_cm_percentage(rev_actual, cm_actual)
     
-    rev_prod_actual = safe_column_mean(df_filtered, 'Actual Rev Productivity')
+    # Calculate Actual Rev Productivity = Actual Rev / Actual HC
+    actual_rev_filtered = safe_column_sum(df_filtered, ' Taggd Rev Actual', 0)
+    actual_hc_filtered = safe_column_sum(df_filtered, 'Actual Headcount', 0)
+    if actual_hc_filtered > 0:
+        rev_prod_actual = (actual_rev_filtered / actual_hc_filtered) / 100000  # Convert to lakhs
+    else:
+        rev_prod_actual = 0
     rev_prod_target = safe_column_mean(df_filtered, 'Target Rev Productivity')
     
     unbilled = safe_column_sum(df_filtered, 'Taggd Unbilled')
