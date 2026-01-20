@@ -495,10 +495,10 @@ def show_source_data_drilldown(title, df_filtered, metric_column):
     
     # Add related columns
     related_cols = {
-        'Taggd Rev Actual': ['Taggd CM Actual', 'Actual Rev Productivity'],
-        'Taggd CM Actual': ['Taggd Rev Actual', 'CM%'],
-        'Actual Headcount': ['Approved Headcount', 'PPC Actual'],
-        'PPC Actual': ['Actual Headcount', 'Taggd Rev Actual']
+        'Revenue_Actual': ['CM_Actual', 'Rev_Productivity_Actual'],
+        'CM_Actual': ['Revenue_Actual', 'CM%'],
+        'Actual_Headcount': ['Approved_Headcount', 'Actual_PPC'],
+        'Actual_PPC': ['Actual_Headcount', 'Revenue_Actual']
     }
     
     if metric_column in related_cols:
@@ -661,51 +661,51 @@ def ai_chatbot_answer(question, df_data):
                 total_rev = safe_column_sum(df_data, ' Taggd Rev Actual')
                 return f"💰 Total Revenue (Actual): {format_currency(total_rev)}"
             elif 'budget' in question_lower:
-                budget_rev = safe_column_sum(df_data, 'Taggd Rev Budget')
+                budget_rev = safe_column_sum(df_data, 'Revenue_Budget')
                 actual_rev = safe_column_sum(df_data, ' Taggd Rev Actual')
                 variance = ((actual_rev - budget_rev) / budget_rev * 100) if budget_rev > 0 else 0
                 return f"📊 Revenue Budget: {format_currency(budget_rev)}<br>Revenue Actual: {format_currency(actual_rev)}<br>Variance: {variance:+.1f}%"
             elif 'forecast' in question_lower:
-                forecast_rev = safe_column_sum(df_data, 'Taggd Rev Forecast')
+                forecast_rev = safe_column_sum(df_data, 'Rev_Forecast')
                 return f"📈 Revenue Forecast: {format_currency(forecast_rev)}"
         
         # CM queries
         if 'cm' in question_lower or 'contribution' in question_lower or 'margin' in question_lower:
-            cm_actual = safe_column_sum(df_data, 'Taggd CM Actual')
+            cm_actual = safe_column_sum(df_data, 'CM_Actual')
             rev_actual = safe_column_sum(df_data, ' Taggd Rev Actual')
             cm_pct = calculate_cm_percentage(rev_actual, cm_actual)
             return f"💹 Contribution Margin (Actual): {format_currency(cm_actual)}<br>CM%: {format_percentage(cm_pct)}"
         
         # Headcount queries
         if 'headcount' in question_lower or 'hc' in question_lower or 'employees' in question_lower:
-            actual_hc = safe_column_sum(df_data, 'Actual Headcount')
-            approved_hc = safe_column_sum(df_data, 'Approved Headcount')
+            actual_hc = safe_column_sum(df_data, 'Actual_Headcount')
+            approved_hc = safe_column_sum(df_data, 'Approved_Headcount')
             variance = actual_hc - approved_hc
             return f"👥 Actual Headcount: {format_number(actual_hc)}<br>Approved Headcount: {format_number(approved_hc)}<br>Variance: {variance:+.0f}"
         
         # Unbilled queries
         if 'unbilled' in question_lower:
-            unbilled = safe_column_sum(df_data, 'Taggd Unbilled')
+            unbilled = safe_column_sum(df_data, 'Unbilled')
             rev_actual = safe_column_sum(df_data, ' Taggd Rev Actual')
             unbilled_pct = (unbilled / rev_actual * 100) if rev_actual > 0 else 0
             return f"📋 Total Unbilled: {format_currency(unbilled)}<br>Unbilled %: {format_percentage(unbilled_pct)}"
         
         # Collection queries
         if 'collection' in question_lower or 'payment' in question_lower:
-            collection = safe_column_sum(df_data, 'Taggd Collection Rev')
-            pending = safe_column_sum(df_data, 'Taggd Pending Payment')
+            collection = safe_column_sum(df_data, 'Revenue_Collection')
+            pending = safe_column_sum(df_data, 'Payment_Pending_Monthly')
             return f"💰 Total Collection: {format_currency(collection)}<br>Pending Payment: {format_currency(pending)}"
         
         # Productivity queries
         if 'productivity' in question_lower or 'prod' in question_lower:
-            actual_prod = safe_column_mean(df_data, 'Actual Rev Productivity')
-            target_prod = safe_column_mean(df_data, 'Target Rev Productivity')
+            actual_prod = safe_column_mean(df_data, 'Rev_Productivity_Actual')
+            target_prod = safe_column_mean(df_data, 'Rev_Productivity')
             variance = ((actual_prod - target_prod) / target_prod * 100) if target_prod > 0 else 0
             return f"⚡ Productivity (Actual): {format_currency(actual_prod)}<br>Target: {format_currency(target_prod)}<br>Variance: {variance:+.1f}%"
         
         # PPC queries
         if 'ppc' in question_lower or 'per position cost' in question_lower:
-            ppc_avg = safe_column_mean(df_data, 'PPC Actual')
+            ppc_avg = safe_column_mean(df_data, 'Actual_PPC')
             return f"💼 Average PPC: ₹{format_number(ppc_avg)}"
         
         # Top projects
@@ -888,7 +888,7 @@ def show_calculator_page():
         calc_dso = (calc_pending / calc_revenue * calc_days) if calc_revenue > 0 else 0
         
         st.metric("CM%", f"{calc_cm_pct:.1f}%", delta=f"{calc_cm_pct - calc_target_cm_pct:+.1f}pp from target")
-        st.metric("Actual Rev Productivity", f"₹{calc_rev_productivity:,.0f}")
+        st.metric('Rev_Productivity_Actual', f"₹{calc_rev_productivity:,.0f}")
         st.metric("Unbilled %", f"{calc_unbilled_pct:.1f}%")
         st.metric("DSO (days)", f"{calc_dso:.0f}")
     
@@ -1150,10 +1150,10 @@ def show_forecasting_page(df):
                    "Oct'25", "Nov'25", "Dec'25", "Jan'26", "Feb'26", "Mar'26"]
     
     monthly_data = df.groupby('Month').agg({
-        'Taggd Rev Budget': 'sum',
+        'Revenue_Budget': 'sum',
         ' Taggd Rev Actual': 'sum',
-        'Taggd CM Budget': 'sum',
-        'Taggd CM Actual': 'sum'
+        'CM_Budget': 'sum',
+        'CM_Actual': 'sum'
     }).reset_index()
     
     monthly_data['Month_Order'] = monthly_data['Month'].apply(lambda x: month_order.index(x) if x in month_order else 999)
@@ -1186,7 +1186,7 @@ def show_forecasting_page(df):
     historical_rev = monthly_data[' Taggd Rev Actual'].tolist()
     forecasted_rev = forecast_future_values(historical_rev, periods_ahead=forecast_months)
     
-    historical_cm = monthly_data['Taggd CM Actual'].tolist()
+    historical_cm = monthly_data['CM_Actual'].tolist()
     forecasted_cm = forecast_future_values(historical_cm, periods_ahead=forecast_months)
     
     # Generate future month names
@@ -1533,9 +1533,9 @@ def show_main_dashboard():
         df_long = transform_to_long(df, value_name=sheet_name)
         data_dict[sheet_name] = df_long
     
-    df = data_dict['Taggd Rev Budget']
+    df = data_dict['Revenue_Budget']
     for sheet_name, df_long in data_dict.items():
-        if sheet_name != 'Taggd Rev Budget':
+        if sheet_name != 'Revenue_Budget':
             df = df.merge(df_long, on=['Project', 'Region', 'FH', 'PH', 'Month'], how='outer')
     
     df = df.fillna(0)
@@ -1591,68 +1591,68 @@ def show_main_dashboard():
         metrics = {}
         
         # Revenue Metrics (Sum)
-        metrics['rev_budget_sum'] = safe_column_sum(df, 'Taggd Rev Budget')
-        metrics['rev_forecast_sum'] = safe_column_sum(df, 'Taggd Rev Forecast')
+        metrics['rev_budget_sum'] = safe_column_sum(df, 'Revenue_Budget')
+        metrics['rev_forecast_sum'] = safe_column_sum(df, 'Rev_Forecast')
         metrics['rev_actual_sum'] = safe_column_sum(df, ' Taggd Rev Actual')
         
         # CM Metrics (Sum)
-        metrics['cm_budget_sum'] = safe_column_sum(df, 'Taggd CM Budget')
-        metrics['cm_forecast_sum'] = safe_column_sum(df, 'Taggd Forecast CM')
-        metrics['cm_actual_sum'] = safe_column_sum(df, 'Taggd CM Actual')
+        metrics['cm_budget_sum'] = safe_column_sum(df, 'CM_Budget')
+        metrics['cm_forecast_sum'] = safe_column_sum(df, 'CM_Forecast')
+        metrics['cm_actual_sum'] = safe_column_sum(df, 'CM_Actual')
         
         # Productivity Metrics (Average)
-        metrics['rev_target_prod_avg'] = safe_column_mean(df, 'Target Rev Productivity')
+        metrics['rev_target_prod_avg'] = safe_column_mean(df, 'Rev_Productivity')
         # Calculate Actual Rev Productivity = Actual Rev / Actual HC
         actual_rev = safe_column_sum(df, ' Taggd Rev Actual', 0)
-        actual_hc = safe_column_sum(df, 'Actual Headcount', 0)
+        actual_hc = safe_column_sum(df, 'Actual_Headcount', 0)
         if actual_hc > 0:
             metrics['rev_actual_prod_avg'] = (actual_rev / actual_hc) / 100000  # Convert to lakhs
         else:
             metrics['rev_actual_prod_avg'] = 0
         
-        metrics['taggd_prod_joiner_avg'] = safe_column_mean(df, 'Taggd-Joiner Per Recruiter')
+        metrics['taggd_prod_joiner_avg'] = safe_column_mean(df, 'Joiner_Per_Recruiter_Taggd')
         
         # Source (Average %)
-        metrics['taggd_source_avg'] = safe_column_mean(df, 'Taggd Source') * 100
+        metrics['taggd_source_avg'] = safe_column_mean(df, 'Taggd_Source') * 100
         
         # Unbilled (Sum & Average)
-        metrics['unbilled_sum'] = safe_column_sum(df, 'Taggd Unbilled')
-        if period_data is not None and 'Taggd Unbilled' in df.columns:
-            metrics['unbilled_avg'] = period_data['Taggd Unbilled'].sum().mean()
+        metrics['unbilled_sum'] = safe_column_sum(df, 'Unbilled')
+        if period_data is not None and 'Unbilled' in df.columns:
+            metrics['unbilled_avg'] = period_data['Unbilled'].sum().mean()
         else:
             metrics['unbilled_avg'] = metrics['unbilled_sum']
         
         # Pending Payment (Sum & Average)
-        metrics['pending_sum'] = safe_column_sum(df, 'Taggd Pending Payment')
-        if period_data is not None and 'Taggd Pending Payment' in df.columns:
-            metrics['pending_avg'] = period_data['Taggd Pending Payment'].sum().mean()
+        metrics['pending_sum'] = safe_column_sum(df, 'Payment_Pending_Monthly')
+        if period_data is not None and 'Payment_Pending_Monthly' in df.columns:
+            metrics['pending_avg'] = period_data['Payment_Pending_Monthly'].sum().mean()
         else:
             metrics['pending_avg'] = metrics['pending_sum']
         
         # Collection (Sum & Average)
-        metrics['collection_sum'] = safe_column_sum(df, 'Taggd Collection Rev')
-        if period_data is not None and 'Taggd Collection Rev' in df.columns:
-            metrics['collection_avg'] = period_data['Taggd Collection Rev'].sum().mean()
+        metrics['collection_sum'] = safe_column_sum(df, 'Revenue_Collection')
+        if period_data is not None and 'Revenue_Collection' in df.columns:
+            metrics['collection_avg'] = period_data['Revenue_Collection'].sum().mean()
         else:
             metrics['collection_avg'] = metrics['collection_sum']
         
         # PPC (Average)
-        metrics['ppc_avg'] = safe_column_mean(df, 'PPC Actual')
+        metrics['ppc_avg'] = safe_column_mean(df, 'Actual_PPC')
         
         # Headcount (Average - input sheet has average HC for month)
         # Headcount: Monthly sum, then average for period
         if period == 'Monthly':
-            metrics['actual_hc_avg'] = safe_column_sum(df, 'Actual Headcount', 0)
+            metrics['actual_hc_avg'] = safe_column_sum(df, 'Actual_Headcount', 0)
         else:
             # For YTD/Quarterly/Annual: average of monthly sums
-            metrics['actual_hc_avg'] = safe_column_mean(df, 'Actual Headcount')
+            metrics['actual_hc_avg'] = safe_column_mean(df, 'Actual_Headcount')
         
         # Approved Headcount: Monthly sum, then average for period
         if period == 'Monthly':
-            metrics['approved_hc_avg'] = safe_column_sum(df, 'Approved Headcount', 0)
+            metrics['approved_hc_avg'] = safe_column_sum(df, 'Approved_Headcount', 0)
         else:
             # For YTD/Quarterly/Annual: average of monthly sums
-            metrics['approved_hc_avg'] = safe_column_mean(df, 'Approved Headcount')
+            metrics['approved_hc_avg'] = safe_column_mean(df, 'Approved_Headcount')
         # For display - same as average
         metrics['actual_hc_sum'] = metrics['actual_hc_avg']
         metrics['approved_hc_sum'] = metrics['approved_hc_avg']
@@ -1699,7 +1699,7 @@ def show_main_dashboard():
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Rev Budget"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Taggd Rev Budget"
+            st.session_state.drilldown_column = 'Revenue_Budget'
             st.rerun()
 
 
@@ -1716,7 +1716,7 @@ def show_main_dashboard():
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Rev Forecast"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Taggd Rev Forecast"
+            st.session_state.drilldown_column = 'Rev_Forecast'
             st.rerun()
 
 
@@ -1765,7 +1765,7 @@ def show_main_dashboard():
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "CM Forecast"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Taggd Forecast CM"
+            st.session_state.drilldown_column = 'CM_Forecast'
             st.rerun()
 
 
@@ -1797,7 +1797,7 @@ def show_main_dashboard():
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "CM Actual"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Taggd CM Actual"
+            st.session_state.drilldown_column = 'CM_Actual'
             st.rerun()
 
 
@@ -1823,9 +1823,9 @@ def show_main_dashboard():
         """, unsafe_allow_html=True)
         if st.button("📊 Click to Drill Down", key="drill_card_13", use_container_width=True, help="View detailed breakdown of Actual Rev Productivity"):
             st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "Actual Rev Productivity"
+            st.session_state.drilldown_title = 'Rev_Productivity_Actual'
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Actual Rev Productivity"
+            st.session_state.drilldown_column = 'Rev_Productivity_Actual'
             st.rerun()
 
 
@@ -1840,9 +1840,9 @@ def show_main_dashboard():
         """, unsafe_allow_html=True)
         if st.button("📊 Click to Drill Down", key="drill_card_12", use_container_width=True, help="View detailed breakdown of Taggd Source"):
             st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "Taggd Source"
+            st.session_state.drilldown_title = 'Taggd_Source'
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Taggd Source"
+            st.session_state.drilldown_column = 'Taggd_Source'
             st.rerun()
 
 
@@ -1874,7 +1874,7 @@ def show_main_dashboard():
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Unbilled"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Taggd Unbilled"
+            st.session_state.drilldown_column = 'Unbilled'
             st.rerun()
 
 
@@ -1891,7 +1891,7 @@ def show_main_dashboard():
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Collection"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Taggd Collection Rev"
+            st.session_state.drilldown_column = 'Revenue_Collection'
             st.rerun()
 
 
@@ -1912,7 +1912,7 @@ def show_main_dashboard():
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "PPC (Per Position Cost)"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "PPC Actual"
+            st.session_state.drilldown_column = 'Actual_PPC'
             st.rerun()
 
 
@@ -1938,9 +1938,9 @@ def show_main_dashboard():
         """, unsafe_allow_html=True)
         if st.button("📊 Click to Drill Down", key="drill_card_8", use_container_width=True, help="View detailed breakdown of Actual Headcount"):
             st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "Actual Headcount"
+            st.session_state.drilldown_title = 'Actual_Headcount'
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Actual Headcount"
+            st.session_state.drilldown_column = 'Actual_Headcount'
             st.rerun()
 
 
@@ -1949,13 +1949,13 @@ def show_main_dashboard():
     st.markdown("## 📈 Detailed KPI Analysis")
     
     # Calculate KPIs with safe column access
-    rev_budget = safe_column_sum(df_filtered, 'Taggd Rev Budget')
-    rev_forecast = safe_column_sum(df_filtered, 'Taggd Rev Forecast')
+    rev_budget = safe_column_sum(df_filtered, 'Revenue_Budget')
+    rev_forecast = safe_column_sum(df_filtered, 'Rev_Forecast')
     rev_actual = safe_column_sum(df_filtered, ' Taggd Rev Actual')
     
-    cm_budget = safe_column_sum(df_filtered, 'Taggd CM Budget')
-    cm_forecast = safe_column_sum(df_filtered, 'Taggd Forecast CM')
-    cm_actual = safe_column_sum(df_filtered, 'Taggd CM Actual')
+    cm_budget = safe_column_sum(df_filtered, 'CM_Budget')
+    cm_forecast = safe_column_sum(df_filtered, 'CM_Forecast')
+    cm_actual = safe_column_sum(df_filtered, 'CM_Actual')
     
     cm_pct_budget = calculate_cm_percentage(rev_budget, cm_budget)
     cm_pct_forecast = calculate_cm_percentage(rev_forecast, cm_forecast)
@@ -1963,39 +1963,39 @@ def show_main_dashboard():
     
     # Calculate Actual Rev Productivity = Actual Rev / Actual HC
     actual_rev_filtered = safe_column_sum(df_filtered, ' Taggd Rev Actual', 0)
-    actual_hc_filtered = safe_column_sum(df_filtered, 'Actual Headcount', 0)
+    actual_hc_filtered = safe_column_sum(df_filtered, 'Actual_Headcount', 0)
     if actual_hc_filtered > 0:
         rev_prod_actual = (actual_rev_filtered / actual_hc_filtered) / 100000  # Convert to lakhs
     else:
         rev_prod_actual = 0
-    rev_prod_target = safe_column_mean(df_filtered, 'Target Rev Productivity')
+    rev_prod_target = safe_column_mean(df_filtered, 'Rev_Productivity')
     
-    unbilled = safe_column_sum(df_filtered, 'Taggd Unbilled')
+    unbilled = safe_column_sum(df_filtered, 'Unbilled')
     unbilled_pct = (unbilled / rev_actual * 100) if rev_actual != 0 else 0
     
-    pending_payment = safe_column_sum(df_filtered, 'Taggd Pending Payment')
-    rev_collection = safe_column_sum(df_filtered, 'Taggd Collection Rev')
+    pending_payment = safe_column_sum(df_filtered, 'Payment_Pending_Monthly')
+    rev_collection = safe_column_sum(df_filtered, 'Revenue_Collection')
     
     # Safe monthly averages
-    avg_monthly_unbilled = df_filtered.groupby('Month')['Taggd Unbilled'].sum().mean() if 'Taggd Unbilled' in df_filtered.columns else 0
-    avg_monthly_pending = df_filtered.groupby('Month')['Taggd Pending Payment'].sum().mean() if 'Taggd Pending Payment' in df_filtered.columns else 0
-    avg_monthly_collection = df_filtered.groupby('Month')['Taggd Collection Rev'].sum().mean() if 'Taggd Collection Rev' in df_filtered.columns else 0
+    avg_monthly_unbilled = df_filtered.groupby('Month')['Unbilled'].sum().mean() if 'Unbilled' in df_filtered.columns else 0
+    avg_monthly_pending = df_filtered.groupby('Month')['Payment_Pending_Monthly'].sum().mean() if 'Payment_Pending_Monthly' in df_filtered.columns else 0
+    avg_monthly_collection = df_filtered.groupby('Month')['Revenue_Collection'].sum().mean() if 'Revenue_Collection' in df_filtered.columns else 0
     
     taggd_productivity = safe_column_mean(df_filtered, 'Taggd Source Productivity Joiner')
-    taggd_source = safe_column_mean(df_filtered, 'Taggd Source')
+    taggd_source = safe_column_mean(df_filtered, 'Taggd_Source')
     taggd_source_pct = taggd_source * 100
     taggd_source_variance = taggd_source_pct - 100
     
     forecast_accuracy_rev = calculate_forecast_accuracy(rev_forecast, rev_actual)
     forecast_accuracy_cm = calculate_forecast_accuracy(cm_forecast, cm_actual)
     
-    actual_hc = safe_column_mean(df_filtered, 'Actual Headcount')
-    approved_hc = safe_column_mean(df_filtered, 'Approved Headcount')
+    actual_hc = safe_column_mean(df_filtered, 'Actual_Headcount')
+    approved_hc = safe_column_mean(df_filtered, 'Approved_Headcount')
     hc_variance = actual_hc - approved_hc
     hc_variance_pct = (hc_variance / approved_hc * 100) if approved_hc != 0 else 0
     
     # PPC (Per Position Cost) Metrics
-    ppc_actual = safe_column_sum(df_filtered, 'PPC Actual')
+    ppc_actual = safe_column_sum(df_filtered, 'Actual_PPC')
     ppc_per_headcount = (ppc_actual / actual_hc) if actual_hc > 0 else 0
     ppc_as_pct_of_revenue = (ppc_actual / rev_actual * 100) if rev_actual > 0 else 0
     ppc_efficiency = (rev_actual / ppc_actual) if ppc_actual > 0 else 0  # Revenue per unit of PPC
@@ -2061,7 +2061,7 @@ def show_main_dashboard():
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Forecast Accuracy (CM)"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Taggd Forecast CM"
+            st.session_state.drilldown_column = 'CM_Forecast'
             st.rerun()
 
 
@@ -2094,9 +2094,9 @@ def show_main_dashboard():
         """, unsafe_allow_html=True)
         if st.button("📊 Click to Drill Down", key="drill_card_5", use_container_width=True, help="View detailed breakdown of Actual Rev Productivity"):
             st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "Actual Rev Productivity"
+            st.session_state.drilldown_title = 'Rev_Productivity_Actual'
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Actual Rev Productivity"
+            st.session_state.drilldown_column = 'Rev_Productivity_Actual'
             st.rerun()
 
 
@@ -2149,9 +2149,9 @@ def show_main_dashboard():
         """, unsafe_allow_html=True)
         if st.button("📊 Click to Drill Down", key="drill_card_4", use_container_width=True, help="View detailed breakdown of Taggd Source"):
             st.session_state.show_drilldown = True
-            st.session_state.drilldown_title = "Taggd Source"
+            st.session_state.drilldown_title = 'Taggd_Source'
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Taggd Source"
+            st.session_state.drilldown_column = 'Taggd_Source'
             st.rerun()
 
 
@@ -2168,7 +2168,7 @@ def show_main_dashboard():
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Revenue Collection"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Taggd Collection Rev"
+            st.session_state.drilldown_column = 'Revenue_Collection'
             st.rerun()
 
 
@@ -2185,7 +2185,7 @@ def show_main_dashboard():
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Avg Monthly Unbilled"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "Taggd Unbilled"
+            st.session_state.drilldown_column = 'Unbilled'
             st.rerun()
 
 
@@ -2208,7 +2208,7 @@ def show_main_dashboard():
             st.session_state.show_drilldown = True
             st.session_state.drilldown_title = "Total PPC"
             st.session_state.drilldown_data = df_filtered
-            st.session_state.drilldown_column = "PPC Actual"
+            st.session_state.drilldown_column = 'Actual_PPC'
             st.rerun()
 
 
@@ -2257,7 +2257,7 @@ def show_main_dashboard():
             if st.button("💰 CM Drill-Down", use_container_width=True):
                 st.session_state.drilldown_data = {
                     'df_filtered': df_filtered,
-                    'metric_column': 'Taggd CM Actual',
+                    'metric_column': 'CM_Actual',
                     'month_order': month_order
                 }
                 st.session_state.drilldown_title = "Contribution Margin (Actual)"
@@ -2267,7 +2267,7 @@ def show_main_dashboard():
             if st.button("📋 Unbilled Drill-Down", use_container_width=True):
                 st.session_state.drilldown_data = {
                     'df_filtered': df_filtered,
-                    'metric_column': 'Taggd Unbilled',
+                    'metric_column': 'Unbilled',
                     'month_order': month_order
                 }
                 st.session_state.drilldown_title = "Unbilled Amount"
@@ -2277,7 +2277,7 @@ def show_main_dashboard():
             if st.button("💼 PPC Drill-Down", use_container_width=True):
                 st.session_state.drilldown_data = {
                     'df_filtered': df_filtered,
-                    'metric_column': 'PPC Actual',
+                    'metric_column': 'Actual_PPC',
                     'month_order': month_order
                 }
                 st.session_state.drilldown_title = "PPC (Per Position Cost)"
@@ -2297,38 +2297,38 @@ def show_main_dashboard():
         return valid_values.mean() if len(valid_values) > 0 else 0
     
     # Required columns
-    if 'Taggd Rev Budget' in df_filtered.columns:
-        agg_dict['Taggd Rev Budget'] = 'sum'
-    if 'Taggd Rev Forecast' in df_filtered.columns:
-        agg_dict['Taggd Rev Forecast'] = 'sum'
+    if 'Revenue_Budget' in df_filtered.columns:
+        agg_dict['Revenue_Budget'] = 'sum'
+    if 'Rev_Forecast' in df_filtered.columns:
+        agg_dict['Rev_Forecast'] = 'sum'
     if ' Taggd Rev Actual' in df_filtered.columns:
         agg_dict[' Taggd Rev Actual'] = 'sum'
-    if 'Taggd CM Budget' in df_filtered.columns:
-        agg_dict['Taggd CM Budget'] = 'sum'
-    if 'Taggd Forecast CM' in df_filtered.columns:
-        agg_dict['Taggd Forecast CM'] = 'sum'
-    if 'Taggd CM Actual' in df_filtered.columns:
-        agg_dict['Taggd CM Actual'] = 'sum'
-    if 'Actual Rev Productivity' in df_filtered.columns:
-        agg_dict['Actual Rev Productivity'] = non_zero_mean  # Exclude blanks
-    if 'Target Rev Productivity' in df_filtered.columns:
-        agg_dict['Target Rev Productivity'] = non_zero_mean  # Exclude blanks
-    if 'Taggd Unbilled' in df_filtered.columns:
-        agg_dict['Taggd Unbilled'] = 'sum'
-    if 'Taggd Pending Payment' in df_filtered.columns:
-        agg_dict['Taggd Pending Payment'] = 'sum'
-    if 'Taggd Collection Rev' in df_filtered.columns:
-        agg_dict['Taggd Collection Rev'] = 'sum'
-    if 'Actual Headcount' in df_filtered.columns:
-        agg_dict['Actual Headcount'] = non_zero_mean  # Exclude blanks
-    if 'Approved Headcount' in df_filtered.columns:
-        agg_dict['Approved Headcount'] = non_zero_mean  # Exclude blanks
+    if 'CM_Budget' in df_filtered.columns:
+        agg_dict['CM_Budget'] = 'sum'
+    if 'CM_Forecast' in df_filtered.columns:
+        agg_dict['CM_Forecast'] = 'sum'
+    if 'CM_Actual' in df_filtered.columns:
+        agg_dict['CM_Actual'] = 'sum'
+    if 'Rev_Productivity_Actual' in df_filtered.columns:
+        agg_dict['Rev_Productivity_Actual'] = non_zero_mean  # Exclude blanks
+    if 'Rev_Productivity' in df_filtered.columns:
+        agg_dict['Rev_Productivity'] = non_zero_mean  # Exclude blanks
+    if 'Unbilled' in df_filtered.columns:
+        agg_dict['Unbilled'] = 'sum'
+    if 'Payment_Pending_Monthly' in df_filtered.columns:
+        agg_dict['Payment_Pending_Monthly'] = 'sum'
+    if 'Revenue_Collection' in df_filtered.columns:
+        agg_dict['Revenue_Collection'] = 'sum'
+    if 'Actual_Headcount' in df_filtered.columns:
+        agg_dict['Actual_Headcount'] = non_zero_mean  # Exclude blanks
+    if 'Approved_Headcount' in df_filtered.columns:
+        agg_dict['Approved_Headcount'] = non_zero_mean  # Exclude blanks
     if 'Taggd Source Productivity Joiner' in df_filtered.columns:
         agg_dict['Taggd Source Productivity Joiner'] = non_zero_mean  # Exclude blanks
-    if 'Taggd Source' in df_filtered.columns:
-        agg_dict['Taggd Source'] = non_zero_mean  # Exclude blanks
-    if 'PPC Actual' in df_filtered.columns:
-        agg_dict['PPC Actual'] = non_zero_mean  # Exclude blanks
+    if 'Taggd_Source' in df_filtered.columns:
+        agg_dict['Taggd_Source'] = non_zero_mean  # Exclude blanks
+    if 'Actual_PPC' in df_filtered.columns:
+        agg_dict['Actual_PPC'] = non_zero_mean  # Exclude blanks
     
     monthly_data = df_filtered.groupby('Month').agg(agg_dict).reset_index()
     
@@ -2359,23 +2359,23 @@ def show_main_dashboard():
         revenue_growth_type = 'YoY'
     
     # Calculate CM% if columns exist
-    if 'Taggd Rev Budget' in monthly_data.columns and 'Taggd CM Budget' in monthly_data.columns:
-        monthly_data['CM%_Budget'] = monthly_data.apply(lambda row: calculate_cm_percentage(row['Taggd Rev Budget'], row['Taggd CM Budget']), axis=1)
+    if 'Revenue_Budget' in monthly_data.columns and 'CM_Budget' in monthly_data.columns:
+        monthly_data['CM%_Budget'] = monthly_data.apply(lambda row: calculate_cm_percentage(row['Revenue_Budget'], row['CM_Budget']), axis=1)
     else:
         monthly_data['CM%_Budget'] = 0
         
-    if 'Taggd Rev Forecast' in monthly_data.columns and 'Taggd Forecast CM' in monthly_data.columns:
-        monthly_data['CM%_Forecast'] = monthly_data.apply(lambda row: calculate_cm_percentage(row['Taggd Rev Forecast'], row['Taggd Forecast CM']), axis=1)
+    if 'Rev_Forecast' in monthly_data.columns and 'CM_Forecast' in monthly_data.columns:
+        monthly_data['CM%_Forecast'] = monthly_data.apply(lambda row: calculate_cm_percentage(row['Rev_Forecast'], row['CM_Forecast']), axis=1)
     else:
         monthly_data['CM%_Forecast'] = 0
         
-    if ' Taggd Rev Actual' in monthly_data.columns and 'Taggd CM Actual' in monthly_data.columns:
-        monthly_data['CM%_Actual'] = monthly_data.apply(lambda row: calculate_cm_percentage(row[' Taggd Rev Actual'], row['Taggd CM Actual']), axis=1)
+    if ' Taggd Rev Actual' in monthly_data.columns and 'CM_Actual' in monthly_data.columns:
+        monthly_data['CM%_Actual'] = monthly_data.apply(lambda row: calculate_cm_percentage(row[' Taggd Rev Actual'], row['CM_Actual']), axis=1)
     else:
         monthly_data['CM%_Actual'] = 0
         
-    if 'Taggd Source' in monthly_data.columns:
-        monthly_data['Taggd Source %'] = monthly_data['Taggd Source'] * 100
+    if 'Taggd_Source' in monthly_data.columns:
+        monthly_data['Taggd Source %'] = monthly_data['Taggd_Source'] * 100
     else:
         monthly_data['Taggd Source %'] = 0
     
@@ -2387,8 +2387,8 @@ def show_main_dashboard():
     with col1:
         st.markdown("### 💰 Revenue: Budget vs Forecast vs Actual")
         fig1 = go.Figure()
-        fig1.add_trace(go.Bar(name='Budget', x=monthly_data['Month'], y=monthly_data['Taggd Rev Budget'], marker_color='#667eea'))
-        fig1.add_trace(go.Bar(name='Forecast', x=monthly_data['Month'], y=monthly_data['Taggd Rev Forecast'], marker_color='#764ba2'))
+        fig1.add_trace(go.Bar(name='Budget', x=monthly_data['Month'], y=monthly_data['Revenue_Budget'], marker_color='#667eea'))
+        fig1.add_trace(go.Bar(name='Forecast', x=monthly_data['Month'], y=monthly_data['Rev_Forecast'], marker_color='#764ba2'))
         fig1.add_trace(go.Bar(name='Actual', x=monthly_data['Month'], y=monthly_data[' Taggd Rev Actual'], marker_color='#f093fb'))
         fig1.update_layout(barmode='group', height=400, hovermode='x unified', showlegend=True)
         st.plotly_chart(fig1, use_container_width=True)
@@ -2408,16 +2408,16 @@ def show_main_dashboard():
     with col1:
         st.markdown("### ⚡ Actual Rev Productivity Trend")
         fig3 = go.Figure()
-        fig3.add_trace(go.Scatter(name='Actual', x=monthly_data['Month'], y=monthly_data['Actual Rev Productivity'], mode='lines+markers', line=dict(color='#667eea', width=3)))
-        fig3.add_trace(go.Scatter(name='Target', x=monthly_data['Month'], y=monthly_data['Target Rev Productivity'], mode='lines', line=dict(color='#ff6b6b', width=2, dash='dash')))
+        fig3.add_trace(go.Scatter(name='Actual', x=monthly_data['Month'], y=monthly_data['Rev_Productivity_Actual'], mode='lines+markers', line=dict(color='#667eea', width=3)))
+        fig3.add_trace(go.Scatter(name='Target', x=monthly_data['Month'], y=monthly_data['Rev_Productivity'], mode='lines', line=dict(color='#ff6b6b', width=2, dash='dash')))
         fig3.update_layout(height=400, hovermode='x unified', yaxis_title='Productivity (₹)', showlegend=True)
         st.plotly_chart(fig3, use_container_width=True)
     
     with col2:
         st.markdown("### 👥 Headcount: Approved vs Actual")
         fig4 = go.Figure()
-        fig4.add_trace(go.Bar(name='Approved', x=monthly_data['Month'], y=monthly_data['Approved Headcount'], marker_color='#667eea'))
-        fig4.add_trace(go.Bar(name='Actual', x=monthly_data['Month'], y=monthly_data['Actual Headcount'], marker_color='#f093fb'))
+        fig4.add_trace(go.Bar(name='Approved', x=monthly_data['Month'], y=monthly_data['Approved_Headcount'], marker_color='#667eea'))
+        fig4.add_trace(go.Bar(name='Actual', x=monthly_data['Month'], y=monthly_data['Actual_Headcount'], marker_color='#f093fb'))
         fig4.update_layout(barmode='group', height=400, hovermode='x unified', yaxis_title='Headcount', showlegend=True)
         st.plotly_chart(fig4, use_container_width=True)
     
@@ -2426,28 +2426,28 @@ def show_main_dashboard():
     with col1:
         st.markdown("### 📋 Unbilled Trend")
         fig5 = go.Figure()
-        fig5.add_trace(go.Scatter(x=monthly_data['Month'], y=monthly_data['Taggd Unbilled'], mode='lines+markers', line=dict(color='#f093fb', width=3), fill='tozeroy', fillcolor='rgba(240, 147, 251, 0.3)'))
+        fig5.add_trace(go.Scatter(x=monthly_data['Month'], y=monthly_data['Unbilled'], mode='lines+markers', line=dict(color='#f093fb', width=3), fill='tozeroy', fillcolor='rgba(240, 147, 251, 0.3)'))
         fig5.update_layout(height=400, hovermode='x unified', yaxis_title='Unbilled (₹L)', showlegend=False)
         st.plotly_chart(fig5, use_container_width=True)
     
     with col2:
         st.markdown("### 💵 Pending Payment & Collection")
         fig6 = go.Figure()
-        if 'Taggd Pending Payment' in monthly_data.columns:
-            fig6.add_trace(go.Scatter(name='Pending Payment', x=monthly_data['Month'], y=monthly_data['Taggd Pending Payment'], mode='lines+markers', line=dict(color='#667eea', width=3)))
-        if 'Taggd Collection Rev' in monthly_data.columns:
-            fig6.add_trace(go.Scatter(name='Collection', x=monthly_data['Month'], y=monthly_data['Taggd Collection Rev'], mode='lines+markers', line=dict(color='#764ba2', width=3)))
+        if 'Payment_Pending_Monthly' in monthly_data.columns:
+            fig6.add_trace(go.Scatter(name='Pending Payment', x=monthly_data['Month'], y=monthly_data['Payment_Pending_Monthly'], mode='lines+markers', line=dict(color='#667eea', width=3)))
+        if 'Revenue_Collection' in monthly_data.columns:
+            fig6.add_trace(go.Scatter(name='Collection', x=monthly_data['Month'], y=monthly_data['Revenue_Collection'], mode='lines+markers', line=dict(color='#764ba2', width=3)))
         fig6.update_layout(height=400, hovermode='x unified', yaxis_title='Amount (₹L)', showlegend=True)
         st.plotly_chart(fig6, use_container_width=True)
     
     # PPC Trend Chart (if PPC data exists)
-    if 'PPC Actual' in monthly_data.columns:
+    if 'Actual_PPC' in monthly_data.columns:
         st.markdown("### 💼 PPC (Per Position Cost) Trend")
         fig_ppc = go.Figure()
         fig_ppc.add_trace(go.Scatter(
-            name='PPC Actual', 
+            name='Actual_PPC', 
             x=monthly_data['Month'], 
-            y=monthly_data['PPC Actual'], 
+            y=monthly_data['Actual_PPC'], 
             mode='lines+markers', 
             line=dict(color='#e91e63', width=3),
             fill='tonexty'
@@ -2458,14 +2458,14 @@ def show_main_dashboard():
     st.markdown(f"## 🏆 Top {top_n} Projects by Revenue")
     
     top_projects_df = df_filtered.groupby('Project').agg({
-        'Taggd Rev Budget': 'sum',
-        'Taggd Rev Forecast': 'sum',
+        'Revenue_Budget': 'sum',
+        'Rev_Forecast': 'sum',
         ' Taggd Rev Actual': 'sum',
-        'Taggd CM Actual': 'sum'
+        'CM_Actual': 'sum'
     }).reset_index()
     
     top_projects_df['CM%'] = top_projects_df.apply(
-        lambda row: calculate_cm_percentage(row[' Taggd Rev Actual'], row['Taggd CM Actual']), 
+        lambda row: calculate_cm_percentage(row[' Taggd Rev Actual'], row['CM_Actual']), 
         axis=1
     )
     
@@ -2490,9 +2490,9 @@ def show_main_dashboard():
     
     # Display top projects table
     st.dataframe(
-        top_projects_df[['Project', ' Taggd Rev Actual', 'Taggd CM Actual', 'CM%']].rename(columns={
+        top_projects_df[['Project', ' Taggd Rev Actual', 'CM_Actual', 'CM%']].rename(columns={
             ' Taggd Rev Actual': 'Revenue Actual',
-            'Taggd CM Actual': 'CM Actual'
+            'CM_Actual': 'CM Actual'
         }),
         use_container_width=True
     )
@@ -2504,8 +2504,8 @@ def show_main_dashboard():
     
     export_df = df_filtered[[
         'Project', 'Region', 'FH', 'PH', 'Month',
-        'Taggd Rev Budget', 'Taggd Rev Forecast', ' Taggd Rev Actual',
-        'Taggd CM Budget', 'Taggd Forecast CM', 'Taggd CM Actual'
+        'Revenue_Budget', 'Rev_Forecast', ' Taggd Rev Actual',
+        'CM_Budget', 'CM_Forecast', 'CM_Actual'
     ]].copy()
     
     csv = export_df.to_csv(index=False).encode('utf-8')
@@ -2546,24 +2546,24 @@ def sidebar_navigation():
     
     # Add all numeric KPI columns
     kpi_columns = [
-        'Taggd Rev Budget', 'Taggd Rev Forecast', ' Taggd Rev Actual',
-        'Taggd CM Budget', 'Taggd Forecast CM', 'Taggd CM Actual',
-        'Actual Rev Productivity', 'Target Rev Productivity',
-        'Taggd Unbilled', 'Taggd Pending Payment', 'Taggd Collection Rev',
-        'Actual Headcount', 'Approved Headcount',
-        'Taggd-Joiner Per Recruiter', 'Taggd Source', 'PPC Actual'
+        'Revenue_Budget', 'Rev_Forecast', ' Taggd Rev Actual',
+        'CM_Budget', 'CM_Forecast', 'CM_Actual',
+        'Rev_Productivity_Actual', 'Rev_Productivity',
+        'Unbilled', 'Payment_Pending_Monthly', 'Revenue_Collection',
+        'Actual_Headcount', 'Approved_Headcount',
+        'Joiner_Per_Recruiter_Taggd', 'Taggd_Source', 'Actual_PPC'
     ]
     
     for col in kpi_columns:
         if col in df_filtered.columns:
-            summary_columns[col] = 'sum' if col not in ['Actual Rev Productivity', 'Target Rev Productivity', 'Actual Headcount', 'Approved Headcount', 'Taggd-Joiner Per Recruiter', 'Taggd Source', 'PPC Actual'] else 'mean'
+            summary_columns[col] = 'sum' if col not in ['Rev_Productivity_Actual', 'Rev_Productivity', 'Actual_Headcount', 'Approved_Headcount', 'Joiner_Per_Recruiter_Taggd', 'Taggd_Source', 'Actual_PPC'] else 'mean'
     
     summary_df = df_filtered.groupby('Project').agg(summary_columns).reset_index(drop=True)
     
     # Calculate CM% if columns exist
-    if 'Taggd CM Actual' in summary_df.columns and ' Taggd Rev Actual' in summary_df.columns:
+    if 'CM_Actual' in summary_df.columns and ' Taggd Rev Actual' in summary_df.columns:
         summary_df['CM%'] = summary_df.apply(
-            lambda row: calculate_cm_percentage(row[' Taggd Rev Actual'], row['Taggd CM Actual']) if row[' Taggd Rev Actual'] > 0 else 0,
+            lambda row: calculate_cm_percentage(row[' Taggd Rev Actual'], row['CM_Actual']) if row[' Taggd Rev Actual'] > 0 else 0,
             axis=1
         )
     
@@ -2575,29 +2575,29 @@ def sidebar_navigation():
     summary_display = summary_df.copy()
     
     # Format currency columns
-    currency_cols = ['Taggd Rev Budget', 'Taggd Rev Forecast', ' Taggd Rev Actual',
-                     'Taggd CM Budget', 'Taggd Forecast CM', 'Taggd CM Actual',
-                     'Taggd Unbilled', 'Taggd Pending Payment', 'Taggd Collection Rev',
-                     'PPC Actual']
+    currency_cols = ['Revenue_Budget', 'Rev_Forecast', ' Taggd Rev Actual',
+                     'CM_Budget', 'CM_Forecast', 'CM_Actual',
+                     'Unbilled', 'Payment_Pending_Monthly', 'Revenue_Collection',
+                     'Actual_PPC']
     
     for col in currency_cols:
         if col in summary_display.columns:
             summary_display[col] = summary_display[col].apply(lambda x: format_currency(x))
     
     # Format percentage columns
-    pct_cols = ['CM%', 'Taggd Source']
+    pct_cols = ['CM%', 'Taggd_Source']
     for col in pct_cols:
         if col in summary_display.columns:
             summary_display[col] = summary_display[col].apply(lambda x: f"{x:.1f}%")
     
     # Format decimal columns
-    decimal_cols = ['Actual Rev Productivity', 'Target Rev Productivity', 'Taggd-Joiner Per Recruiter']
+    decimal_cols = ['Rev_Productivity_Actual', 'Rev_Productivity', 'Joiner_Per_Recruiter_Taggd']
     for col in decimal_cols:
         if col in summary_display.columns:
             summary_display[col] = summary_display[col].apply(lambda x: f"{x:.2f}")
     
     # Format headcount columns
-    hc_cols = ['Actual Headcount', 'Approved Headcount']
+    hc_cols = ['Actual_Headcount', 'Approved_Headcount']
     for col in hc_cols:
         if col in summary_display.columns:
             summary_display[col] = summary_display[col].apply(lambda x: f"{x:.1f}")
@@ -2652,9 +2652,9 @@ def main():
         df_long = transform_to_long(df, value_name=sheet_name)
         data_dict[sheet_name] = df_long
     
-    df = data_dict['Taggd Rev Budget']
+    df = data_dict['Revenue_Budget']
     for sheet_name, df_long in data_dict.items():
-        if sheet_name != 'Taggd Rev Budget':
+        if sheet_name != 'Revenue_Budget':
             df = df.merge(df_long, on=['Project', 'Region', 'FH', 'PH', 'Month'], how='outer')
     
     df = df.fillna(0)
