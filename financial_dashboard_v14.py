@@ -738,7 +738,7 @@ def main():
                     'Revenue_Budget', 'CM_Budget', 'Rev_Forecast', 'CM_Forecast',
                     'Revenue_Actual', 'CM_Actual', 'Revenue_Collection',
                     'Payment_Pending_Monthly'
-                ] else lambda x: safe_mean(x, exclude_zero=True)
+                ] else non_zero_mean
                 for col in metric_columns if col in df_filtered.columns
             }).reset_index()
             
